@@ -190,7 +190,7 @@ export function GeofenceMiniMap({
 
   return (
     <div
-      className={`relative overflow-hidden bg-slate-100 dark:bg-[#090e18] ${
+      className={`relative isolate z-0 overflow-hidden bg-slate-100 dark:bg-[#090e18] ${
         borderless
           ? ""
           : "rounded-xl border border-slate-200 dark:border-slate-800"

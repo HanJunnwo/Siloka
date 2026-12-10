@@ -292,7 +292,7 @@ export default function ProfilPage() {
   }, [profile?.face_photo_url]);
 
   return (
-    <AppShell hideMobileHeader>
+    <AppShell requireUserOnly hideMobileHeader>
       <div className="mx-auto max-w-2xl space-y-4">
         {/* Header Bar matching Screenshot 3 */}
         <header className="flex items-center gap-3 pt-1">

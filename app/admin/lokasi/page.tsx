@@ -4,21 +4,25 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
   Crosshair,
-  ExternalLink,
   Loader2,
+  LogOut,
   MapPin,
+  Moon,
+  Palette,
   Save,
-  ShieldCheck,
+  Sun,
   TriangleAlert,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { GeofenceMiniMap } from "@/components/GeofenceMiniMap";
+import { useTheme } from "@/components/ThemeProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { GeofenceSettings } from "@/lib/types";
 
 export default function AdminLokasiPage() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -147,23 +151,23 @@ export default function AdminLokasiPage() {
 
   if (loading) {
     return (
-      <AppShell requireAdmin>
+      <AppShell requireAdmin mobileTitle="Pengaturan Sistem">
         <div className="flex min-h-[50vh] items-center justify-center">
-          <Loader2 className="h-7 w-7 animate-spin text-teal-600" />
+          <Loader2 className="h-7 w-7 animate-spin text-cyan-600" />
         </div>
       </AppShell>
     );
   }
 
   return (
-    <AppShell requireAdmin>
-      <div className="space-y-5">
-        <div>
+    <AppShell requireAdmin mobileTitle="Pengaturan Sistem">
+      <div className="mx-auto max-w-2xl space-y-4">
+        <div className="hidden md:block">
           <h1 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">
-            Pengaturan Lokasi & Geofence
+            Pengaturan Sistem
           </h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Atur 1 titik koordinat lokasi tetap, radius GPS (meter), jam kerja, dan sensitivitas wajah.
+            Atur titik koordinat utama, radius GPS (meter), jam default, dan verifikasi wajah.
           </p>
         </div>
 
@@ -185,58 +189,86 @@ export default function AdminLokasiPage() {
         )}
 
         <form onSubmit={handleSave} className="space-y-4">
-          {/* Location Card */}
-          <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/70">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Location Card (Matches Screenshots 1 & 2) */}
+          <section className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+            <div>
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                <MapPin className="h-4.5 w-4.5 text-teal-600 dark:text-teal-400" />
-                <span>Titik Koordinat Tetap</span>
+                <MapPin className="h-4.5 w-4.5 text-cyan-600 dark:text-cyan-400" />
+                <span>Titik Lokasi Utama &amp; Geofence</span>
               </h2>
-              <button
-                type="button"
-                onClick={handleUseCurrentGPS}
-                disabled={locating}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-700 transition hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-300"
-              >
-                {locating ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Crosshair className="h-3.5 w-3.5" />
-                )}
-                <span>Gunakan GPS Lokasi Saya</span>
-              </button>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Pusat absensi utama Dharma Wanita (digunakan sebagai lokasi default acara).
+              </p>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Nama Titik Lokasi
-              </label>
-              <input
-                type="text"
-                required
-                value={form.location_name}
-                onChange={(e) => setForm((f) => ({ ...f, location_name: e.target.value }))}
-                className="h-11.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            <button
+              type="button"
+              onClick={handleUseCurrentGPS}
+              disabled={locating}
+              className="flex h-11.5 w-full items-center justify-center gap-2 rounded-2xl border border-cyan-500/60 bg-white text-xs font-bold text-cyan-700 transition hover:bg-cyan-50 active:scale-[0.99] dark:border-cyan-500/40 dark:bg-[#0b121e] dark:text-cyan-300 dark:hover:bg-cyan-500/10"
+            >
+              {locating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Crosshair className="h-4 w-4" />
+              )}
+              <span>Ambil Lokasi Saat Ini</span>
+            </button>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                  <span>Peta Geofence Presensi</span>
+                </span>
+                <span className="font-mono text-xs font-semibold text-cyan-600 dark:text-cyan-400">
+                  Jangkauan: {form.radius_meters} meter
+                </span>
+              </div>
+
+              <GeofenceMiniMap
+                targetLat={form.latitude}
+                targetLng={form.longitude}
+                radiusMeters={form.radius_meters}
+                locationName={form.location_name || "Titik Lokasi"}
+                heightClass="h-60 sm:h-64"
+                interactivePick
+                onPickLocation={(lat, lng) =>
+                  setForm((f) => ({ ...f, latitude: lat, longitude: lng }))
+                }
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Alamat Lengkap
-              </label>
-              <input
-                type="text"
-                required
-                value={form.address}
-                onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-                className="h-11.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Latitude
+                <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Nama Titik Lokasi
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.location_name}
+                  onChange={(e) => setForm((f) => ({ ...f, location_name: e.target.value }))}
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Alamat Lengkap
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.address}
+                  onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Latitude Lokasi
                 </label>
                 <input
                   type="number"
@@ -246,12 +278,13 @@ export default function AdminLokasiPage() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, latitude: parseFloat(e.target.value) || 0 }))
                   }
-                  className="h-11.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                 />
               </div>
+
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Longitude
+                <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Longitude Lokasi
                 </label>
                 <input
                   type="number"
@@ -261,186 +294,40 @@ export default function AdminLokasiPage() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, longitude: parseFloat(e.target.value) || 0 }))
                   }
-                  className="h-11.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                 />
               </div>
-            </div>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <span>Radius Geofence (Meter)</span>
-                <span className="font-bold text-teal-700 dark:text-teal-400">
-                  {form.radius_meters} m
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  min={15}
-                  max={1000}
-                  step={5}
-                  value={Math.min(1000, form.radius_meters)}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, radius_meters: Number(e.target.value) }))
-                  }
-                  className="flex-1 accent-teal-600"
-                />
-                <input
-                  type="number"
-                  min={10}
-                  max={10000}
-                  value={form.radius_meters}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, radius_meters: Number(e.target.value) || 50 }))
-                  }
-                  className="h-10 w-24 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-center text-sm font-semibold dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Klik langsung pada peta untuk memindahkan titik lokasi koordinat:
-              </p>
-              <GeofenceMiniMap
-                targetLat={form.latitude}
-                targetLng={form.longitude}
-                radiusMeters={form.radius_meters}
-                locationName={form.location_name || "Titik Lokasi"}
-                heightClass="h-56 sm:h-64"
-                interactivePick
-                onPickLocation={(lat, lng) =>
-                  setForm((f) => ({ ...f, latitude: lat, longitude: lng }))
-                }
-              />
-            </div>
-
-            <a
-              href={`https://www.google.com/maps?q=${form.latitude},${form.longitude}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
-            >
-              <span>Pratinjau Koordinat di Google Maps</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </section>
-
-          {/* Schedule & Security Rules */}
-          <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/70">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <ShieldCheck className="h-4.5 w-4.5 text-teal-600 dark:text-teal-400" />
-              <span>Jam Operasional & Validasi Biometrik</span>
-            </h2>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Jam Masuk Default
+                <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Batas Radius Presensi (Meter)
                 </label>
-                <input
-                  type="time"
-                  required
-                  value={form.work_start_time}
-                  onChange={(e) => setForm((f) => ({ ...f, work_start_time: e.target.value }))}
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
+                <div className="flex h-12 items-center rounded-xl border border-slate-200 bg-white px-3.5 focus-within:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e]">
+                  <input
+                    type="number"
+                    min={10}
+                    max={10000}
+                    value={form.radius_meters}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, radius_meters: Number(e.target.value) || 50 }))
+                    }
+                    className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none dark:text-white"
+                  />
+                  <span className="shrink-0 text-xs font-medium text-slate-400">
+                    Meter
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Presensi di luar radius ini otomatis ditolak oleh validasi sistem.
+                </p>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Jam Pulang Default
-                </label>
-                <input
-                  type="time"
-                  required
-                  value={form.work_end_time}
-                  onChange={(e) => setForm((f) => ({ ...f, work_end_time: e.target.value }))}
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Toleransi Telat (menit)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={240}
-                  value={form.late_tolerance_minutes}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      late_tolerance_minutes: Number(e.target.value) || 0,
-                    }))
-                  }
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <span>Batas Jarak Kemiripan Wajah (Threshold Face-API)</span>
-                <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
-                  {form.face_match_threshold} (
-                  {form.face_match_threshold <= 0.45
-                    ? "Ketat"
-                    : form.face_match_threshold <= 0.56
-                    ? "Seimbang"
-                    : "Longgar"}
-                  )
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0.35}
-                max={0.7}
-                step={0.01}
-                value={form.face_match_threshold}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    face_match_threshold: Number(e.target.value),
-                  }))
-                }
-                className="w-full accent-teal-600"
-              />
-              <p className="mt-1 text-[11px] text-slate-400">
-                Nilai lebih kecil = pencocokan wajah lebih ketat. Rekomendasi: 0.50 – 0.55.
-              </p>
-            </div>
-
-            <div className="space-y-2.5 pt-1">
-              <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={form.require_geofence}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, require_geofence: e.target.checked }))
-                  }
-                  className="h-4 w-4 rounded accent-teal-600"
-                />
-                <span>Wajibkan berada di dalam radius GPS untuk presensi</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={form.require_face_match}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, require_face_match: e.target.checked }))
-                  }
-                  className="h-4 w-4 rounded accent-teal-600"
-                />
-                <span>Wajibkan pencocokan wajah biometrik (Face Recognition)</span>
-              </label>
             </div>
           </section>
 
           <button
             type="submit"
             disabled={saving}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 disabled:opacity-60 sm:w-auto sm:px-8 dark:bg-teal-500 dark:text-slate-950"
+            className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-500 active:scale-[0.99] disabled:opacity-60"
           >
             {saving ? (
               <>
@@ -455,6 +342,105 @@ export default function AdminLokasiPage() {
             )}
           </button>
         </form>
+
+        {/* Tema Tampilan Sistem Card (Admin Setelan) */}
+        <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+          <div className="flex items-start gap-2.5">
+            <Palette className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Tema Tampilan Sistem
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Pilih mode tampilan antarmuka (Light Mode atau Dark Mode)
+              </p>
+            </div>
+          </div>
+
+          <div className="my-4 h-px bg-slate-100 dark:bg-slate-800" />
+
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setTheme("light")}
+              className={`flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
+                theme === "light"
+                  ? "border-cyan-500 bg-cyan-50/40 ring-1 ring-cyan-500/30 dark:bg-cyan-500/10"
+                  : "border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0b121e] dark:hover:bg-slate-800/50"
+              }`}
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100/80 text-amber-500 dark:bg-amber-500/15 dark:text-amber-300">
+                <Sun className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    Mode Terang
+                  </span>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                      theme === "light"
+                        ? "border-cyan-600 bg-cyan-600 text-white"
+                        : "border-slate-300 dark:border-slate-600"
+                    }`}
+                  >
+                    {theme === "light" && (
+                      <span className="h-2 w-2 rounded-full bg-white" />
+                    )}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Latar belakang putih bersih dengan kontras tinggi, ideal untuk suasana siang hari.
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme("dark")}
+              className={`flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
+                theme === "dark"
+                  ? "border-cyan-500 bg-cyan-50/40 ring-1 ring-cyan-500/30 dark:bg-cyan-500/10"
+                  : "border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0b121e] dark:hover:bg-slate-800/50"
+              }`}
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-cyan-300">
+                <Moon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    Mode Gelap
+                  </span>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                      theme === "dark"
+                        ? "border-cyan-400 bg-cyan-400 text-slate-950"
+                        : "border-slate-300 dark:border-slate-600"
+                    }`}
+                  >
+                    {theme === "dark" && (
+                      <span className="h-2 w-2 rounded-full bg-slate-950" />
+                    )}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Tampilan gelap modern Siloka Dharma Wanita, nyaman di mata dan hemat daya perangkat.
+                </p>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        {/* Logout Button */}
+        <button
+          type="button"
+          onClick={signOut}
+          className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl border border-rose-300 bg-rose-50/80 text-sm font-bold text-rose-600 transition hover:bg-rose-100 active:scale-[0.99] dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>Keluar dari Akun (Logout)</span>
+        </button>
       </div>
     </AppShell>
   );

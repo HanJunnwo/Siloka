@@ -8,7 +8,6 @@ import {
   Edit3,
   Loader2,
   RotateCcw,
-  ScanFace,
   Search,
   ShieldCheck,
   UserCheck,
@@ -218,25 +217,25 @@ export default function AdminAnggotaPage() {
   };
 
   return (
-    <AppShell requireAdmin>
-      <div className="space-y-4">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <AppShell requireAdmin mobileTitle="Data Anggota">
+      <div className="mx-auto max-w-2xl space-y-4">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-slate-900 sm:text-xl dark:text-white">
-              Anggota & Kehadiran Hari Ini
+            <h1 className="text-base font-bold text-slate-900 sm:text-xl dark:text-white">
+              Daftar Anggota Dharma Wanita
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {presentTodayIds.length} hadir hari ini · {guideMembersCount} anggota aktif
+              Total: {guideMembersCount} anggota terdaftar · {presentTodayIds.length} hadir hari ini
             </p>
           </div>
 
           <button
             type="button"
             onClick={copyRegisterLink}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 text-xs font-bold text-slate-950 transition hover:bg-cyan-300"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-cyan-600 px-3.5 text-xs font-bold text-white transition hover:bg-cyan-500"
           >
-            {copiedInvite ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            <span>{copiedInvite ? "Link Disalin!" : "Salin Link Daftar"}</span>
+            {copiedInvite ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{copiedInvite ? "Disalin!" : "Link Daftar"}</span>
           </button>
         </div>
 
@@ -246,8 +245,30 @@ export default function AdminAnggotaPage() {
           </div>
         )}
 
-        {/* Search & Filter */}
-        <section className="flex flex-col gap-2.5 sm:flex-row">
+        {/* Filter Tabs matching Screenshot 4 */}
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { id: "all", label: `Semua (${members.length})` },
+            { id: "present", label: `Hadir (${presentTodayIds.length})` },
+            { id: "absent", label: "Belum Absen" },
+          ].map((tabItem) => (
+            <button
+              key={tabItem.id}
+              type="button"
+              onClick={() => setFilter(tabItem.id as typeof filter)}
+              className={`h-10 rounded-2xl border text-xs font-bold transition ${
+                filter === tabItem.id
+                  ? "border-cyan-500 bg-cyan-50/70 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0f1724] dark:text-slate-300"
+              }`}
+            >
+              {tabItem.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Search Bar Card matching Screenshot 4 */}
+        <section className="flex items-center gap-2 rounded-3xl border border-slate-200/80 bg-white p-2.5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -255,48 +276,49 @@ export default function AdminAnggotaPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama, kode guide, email..."
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-4 pl-10 text-xs text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0f1724] dark:text-white"
+              className="h-10.5 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pr-3 pl-9 text-xs text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-white"
             />
           </div>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as typeof filter)}
-            className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 outline-none focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0f1724] dark:text-white"
+          <button
+            type="button"
+            onClick={() => setFilter(filter === "no_face" ? "all" : "no_face")}
+            className={`h-10.5 shrink-0 rounded-2xl px-3.5 text-xs font-bold transition ${
+              filter === "no_face"
+                ? "bg-amber-500 text-slate-950"
+                : "bg-cyan-600 text-white hover:bg-cyan-500"
+            }`}
           >
-            <option value="all">Semua ({members.length})</option>
-            <option value="present">Sudah Absen ({presentTodayIds.length})</option>
-            <option value="absent">Belum Absen</option>
-            <option value="no_face">Belum Daftar Wajah</option>
-          </select>
+            {filter === "no_face" ? "Reset Filter" : "Cek Wajah"}
+          </button>
         </section>
 
-        {/* SIAPEL-style Member Presence Rows (Matches Screenshot 5) */}
+        {/* SIAPEL-style Member Cards (Matches Screenshot 4) */}
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="h-7 w-7 animate-spin text-cyan-500" />
           </div>
         ) : filteredMembers.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#0f1724]">
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-800 dark:bg-[#0f1724]">
             <Users className="mx-auto h-8 w-8 text-slate-400" />
             <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
               Tidak ada anggota yang cocok
             </p>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {filteredMembers.map((m) => {
               const isPresentToday = presentSet.has(m.id);
               return (
                 <div
                   key={m.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800/90 dark:bg-[#0f1724]"
+                  className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]"
                 >
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                           isPresentToday
-                            ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                            ? "border-2 border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                             : "border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-[#162032] dark:text-slate-300"
                         }`}
                       >
@@ -307,82 +329,64 @@ export default function AdminAnggotaPage() {
                         <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
                           {m.full_name}
                         </h2>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                              m.role === "admin"
-                                ? "bg-indigo-500/20 text-indigo-600 dark:text-indigo-300"
-                                : "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
-                            }`}
-                          >
-                            {m.role === "admin" && <ShieldCheck className="h-2.5 w-2.5" />}
-                            {m.role === "admin" ? "Admin" : "Guide"}
-                          </span>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {m.guide_code || "-"}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                          {m.email}
-                          {m.phone ? ` · ${m.phone}` : ""}
+                        <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          {m.guide_code ? `Kode: ${m.guide_code}` : m.email}
                         </p>
                       </div>
                     </div>
 
-                    {/* SIAPEL Status Pill on Right */}
                     {m.role === "admin" ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
+                        <ShieldCheck className="h-3 w-3" />
+                        <span>Admin</span>
+                      </span>
+                    ) : (
+                      <span
+                        className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                          m.face_enrolled_at
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                            : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                        }`}
+                      >
+                        {m.face_enrolled_at ? "Biometrik Aktif" : "Belum Biometrik"}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-2.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                    {m.specialization || m.email}
+                    {m.phone ? ` · ${m.phone}` : ""}
+                  </p>
+
+                  {/* Action Strip matching Screenshot 4 */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+                    {m.role === "admin" ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">
                         <ShieldCheck className="h-3.5 w-3.5" />
                         <span>Pengelola</span>
                       </span>
                     ) : (
                       <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                           isPresentToday
-                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
-                            : "border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300"
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-slate-400 dark:text-slate-500"
                         }`}
                       >
                         {isPresentToday ? (
-                          <>
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>Hadir</span>
-                          </>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
                         ) : (
-                          <>
-                            <XCircle className="h-3.5 w-3.5" />
-                            <span>Belum Absen</span>
-                          </>
+                          <XCircle className="h-3.5 w-3.5" />
                         )}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Action Strip */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
-                    {m.role !== "admin" ? (
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold ${
-                          m.face_enrolled_at
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
-                            : "bg-amber-500/10 text-amber-600 dark:text-amber-300"
-                        }`}
-                      >
-                        <ScanFace className="h-3 w-3" />
-                        {m.face_enrolled_at ? "Wajah Siap" : "Belum Daftar Wajah"}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
-                        <ShieldCheck className="h-3 w-3" />
-                        Admin Tidak Absen
+                        <span>{isPresentToday ? "Hadir Hari Ini" : "Belum Absen"}</span>
                       </span>
                     )}
 
-                    <div className="ml-auto flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
                         onClick={() => openEditModal(m)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0b121e] dark:text-slate-200"
                       >
                         <Edit3 className="h-3 w-3" />
                         <span>Edit</span>
@@ -392,26 +396,26 @@ export default function AdminAnggotaPage() {
                         <button
                           type="button"
                           onClick={() => handleResetFace(m)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/10 dark:text-amber-400"
+                          className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50/90 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
                         >
                           <RotateCcw className="h-3 w-3" />
-                          <span>Reset Wajah</span>
+                          <span>Reset</span>
                         </button>
                       )}
 
                       <button
                         type="button"
                         onClick={() => handleToggleActive(m)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
                           m.is_active
-                            ? "border-rose-500/30 text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                            : "border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                            ? "border-rose-200 bg-rose-50/80 text-rose-600 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                            : "border-emerald-200 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
                         }`}
                       >
                         {m.is_active ? (
                           <>
                             <UserX className="h-3 w-3" />
-                            <span>Nonaktifkan</span>
+                            <span>Nonaktif</span>
                           </>
                         ) : (
                           <>

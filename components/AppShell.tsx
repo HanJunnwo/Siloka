@@ -13,7 +13,6 @@ import {
   FolderKanban,
   Home,
   LogOut,
-  MapPin,
   MapPinOff,
   ScanFace,
   Settings,
@@ -41,7 +40,6 @@ const MEMBER_NAV: NavItem[] = [
 
 const ADMIN_MAIN_NAV: NavItem[] = [
   { href: "/dashboard", label: "Beranda", shortLabel: "Beranda", icon: FolderKanban },
-  { href: "/profil", label: "Profil Saya", shortLabel: "Profil", icon: UserCircle },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -267,26 +265,17 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar */}
         {!hideMobileHeader && isAdmin && mobileTitle ? (
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3.5 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/95">
+          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3.5 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/95">
             <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
               {mobileTitle}
             </h1>
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                <span className="tabular-nums">{todayFormatted}</span>
-              </span>
-              <Link
-                href="/profil"
-                aria-label="Profil Admin"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-[#0f1724] dark:text-slate-300"
-              >
-                <UserCircle className="h-4 w-4" />
-              </Link>
-            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span className="tabular-nums">{todayFormatted}</span>
+            </span>
           </header>
         ) : !hideMobileHeader ? (
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/90 bg-white/90 px-4 py-3 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/90">
+          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/90 bg-white/90 px-4 py-3 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/90">
             <Link href="/dashboard" className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
                 <Compass className="h-5 w-5" />

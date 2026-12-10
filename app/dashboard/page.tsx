@@ -7,16 +7,13 @@ import {
   CalendarDays,
   Camera,
   CheckCircle2,
-  ClipboardList,
   Clock,
   Lock,
   MapPin,
-  Plus,
   RefreshCw,
   ScanFace,
   ShieldCheck,
   Sparkles,
-  Users,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
@@ -48,8 +45,10 @@ export default function DashboardPage() {
     totalMembers: number;
     enrolledFaces: number;
     todayPresent: number;
+    todayActivitiesCount: number;
     totalActivities: number;
   } | null>(null);
+  const [recentTodayAttendances, setRecentTodayAttendances] = useState<Attendance[]>([]);
   const [todayStr, setTodayStr] = useState("");
   const [liveClock, setLiveClock] = useState("--:--:--");
   const [loadingData, setLoadingData] = useState(true);
@@ -125,7 +124,9 @@ export default function DashboardPage() {
           { count: totalMembers },
           { count: enrolledFaces },
           { count: todayPresent },
+          { count: todayActivitiesCount },
           { count: totalActivities },
+          recentRes,
         ] = await Promise.all([
           supabase
             .from("profiles")
@@ -144,7 +145,18 @@ export default function DashboardPage() {
           supabase
             .from("activities")
             .select("*", { count: "exact", head: true })
+            .eq("activity_date", today)
             .neq("status", "cancelled"),
+          supabase
+            .from("activities")
+            .select("*", { count: "exact", head: true })
+            .neq("status", "cancelled"),
+          supabase
+            .from("attendances")
+            .select("*, profiles(id, full_name, guide_code), activities(id, title)")
+            .eq("attendance_date", today)
+            .order("created_at", { ascending: false })
+            .limit(10),
         ]);
 
         if (active) {
@@ -152,8 +164,10 @@ export default function DashboardPage() {
             totalMembers: totalMembers ?? 0,
             enrolledFaces: enrolledFaces ?? 0,
             todayPresent: todayPresent ?? 0,
+            todayActivitiesCount: todayActivitiesCount ?? 0,
             totalActivities: totalActivities ?? 0,
           });
+          setRecentTodayAttendances((recentRes.data as Attendance[]) ?? []);
         }
       }
 
@@ -231,10 +245,14 @@ export default function DashboardPage() {
   const isAdmin = profile?.role === "admin";
 
   return (
-    <AppShell>
+    <AppShell mobileTitle={isAdmin ? "Dashboard Monitoring" : undefined}>
       <div className="space-y-4">
-        {/* SIAPEL Identity Card */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+        {/* SIAPEL Identity Card (Shown on Desktop or User mobile) */}
+        <section
+          className={`rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724] ${
+            isAdmin ? "hidden md:block" : ""
+          }`}
+        >
           <div className="flex items-center gap-3.5">
             {facePhotoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -294,146 +312,155 @@ export default function DashboardPage() {
         </section>
 
         {isAdmin ? (
-          /* ================= ADMIN DASHBOARD (SIAPEL STYLE) ================= */
+          /* ================= ADMIN MONITORING DASHBOARD (Matches Reference 6) ================= */
           <>
             <section className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Kehadiran Hari Ini
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
-                  {adminStats ? `${adminTodayStats.rate}%` : "..."}
-                </p>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-cyan-500 dark:bg-cyan-400"
-                    style={{ width: `${adminTodayStats.rate}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Anggota Aktif
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {adminStats ? adminStats.totalMembers : "..."}{" "}
-                  <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                    Orang
-                  </span>
-                </p>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                  {adminStats ? `${adminStats.enrolledFaces} wajah terdaftar` : "..."}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Belum Absen
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-rose-600 dark:text-rose-400">
-                  {adminStats ? (activeTodayActivity ? adminTodayStats.absent : 0) : "..."}{" "}
-                  <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                    Orang
-                  </span>
-                </p>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                  {activeTodayActivity ? "Untuk acara hari ini" : "Belum ada acara hari ini"}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Total Acara
+              <Link
+                href="/admin/rekap"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-cyan-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+              >
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Presensi Hari Ini
                 </p>
                 <p className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-white">
-                  {adminStats ? adminStats.totalActivities : "..."}{" "}
-                  <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                    Acara
-                  </span>
+                  {adminStats ? adminTodayStats.hadir : "..."}
                 </p>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                  Jadwal dibuat Admin
-                </p>
-              </div>
-            </section>
-
-            {/* Admin Mini Map Preview of Active Event / Main Point */}
-            {activeMapTarget && (
-              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
-                      <MapPin className="h-4.5 w-4.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400">
-                        {activeTodayActivity
-                          ? `Titik Lokasi Acara: ${activeTodayActivity.title}`
-                          : "Titik Lokasi Utama"}
-                      </p>
-                      <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                        {activeMapTarget.location_name}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Radius geofence aktif: {activeMapTarget.radius_meters} m
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/admin/lokasi"
-                    className="shrink-0 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-bold text-cyan-700 hover:bg-cyan-500/20 dark:text-cyan-300"
-                  >
-                    Ubah Lokasi
-                  </Link>
-                </div>
-
-                <GeofenceMiniMap
-                  targetLat={activeMapTarget.latitude}
-                  targetLng={activeMapTarget.longitude}
-                  radiusMeters={activeMapTarget.radius_meters}
-                  locationName={activeMapTarget.location_name}
-                  heightClass="h-48"
-                />
-              </section>
-            )}
-
-            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Menu Pengelolaan Admin
-              </h2>
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
+                  Semua Acara
+                </span>
+              </Link>
 
               <Link
                 href="/admin/agenda"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 text-sm font-bold text-slate-950 transition hover:bg-cyan-300"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-emerald-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
               >
-                <Plus className="h-4.5 w-4.5" />
-                <span>Buat Acara &amp; Titik Lokasi Absen</span>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Acara Hari Ini
+                </p>
+                <p className="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                  {adminStats ? adminStats.todayActivitiesCount : "..."}
+                </p>
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  Jadwal Aktif
+                </span>
               </Link>
 
-              <div className="grid grid-cols-3 gap-2">
+              <Link
+                href="/admin/agenda"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-amber-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+              >
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Total Acara
+                </p>
+                <p className="mt-1.5 text-2xl font-extrabold text-amber-600 dark:text-amber-400">
+                  {adminStats ? adminStats.totalActivities : "..."}
+                </p>
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                  Khusus Acara →
+                </span>
+              </Link>
+
+              <Link
+                href="/admin/anggota"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-cyan-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+              >
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Anggota Aktif
+                </p>
+                <p className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-white">
+                  {adminStats ? adminStats.totalMembers : "..."}
+                </p>
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
+                  Terdaftar →
+                </span>
+              </Link>
+
+              <Link
+                href="/admin/anggota"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-emerald-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+              >
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Wajah Terdaftar
+                </p>
+                <p className="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                  {adminStats ? adminStats.enrolledFaces : "..."}
+                </p>
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  Biometrik Aktif →
+                </span>
+              </Link>
+
+              <Link
+                href="/admin/rekap"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-indigo-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+              >
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Belum Absen
+                </p>
+                <p className="mt-1.5 text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">
+                  {adminStats ? (activeTodayActivity ? adminTodayStats.absent : 0) : "..."}
+                </p>
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+                  Lihat Rekap →
+                </span>
+              </Link>
+            </section>
+
+            {/* Presensi Terbaru Hari Ini Card (Matches Reference 6) */}
+            <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Presensi Terbaru Hari Ini
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    10 data kehadiran terakhir secara real-time
+                  </p>
+                </div>
                 <Link
                   href="/admin/rekap"
-                  className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-200"
+                  className="shrink-0 text-xs font-bold text-cyan-600 hover:underline dark:text-cyan-400"
                 >
-                  <ClipboardList className="h-4.5 w-4.5 text-cyan-500" />
-                  <span>Rekap</span>
-                </Link>
-                <Link
-                  href="/admin/anggota"
-                  className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-200"
-                >
-                  <Users className="h-4.5 w-4.5 text-cyan-500" />
-                  <span>Anggota</span>
-                </Link>
-                <Link
-                  href="/admin/lokasi"
-                  className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-200"
-                >
-                  <MapPin className="h-4.5 w-4.5 text-cyan-500" />
-                  <span>Lokasi Utama</span>
+                  Lihat Semua &gt;
                 </Link>
               </div>
+
+              {recentTodayAttendances.length === 0 ? (
+                <div className="py-10 text-center">
+                  <Clock className="mx-auto h-9 w-9 text-slate-300 dark:text-slate-600" />
+                  <p className="mt-2.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Belum ada aktivitas presensi hari ini.
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-3.5 space-y-2">
+                  {recentTodayAttendances.map((att) => (
+                    <div
+                      key={att.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-[#0b121e]"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                          {att.profiles?.full_name || "Anggota"}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          {att.activities?.title || "Presensi"} · Masuk{" "}
+                          {formatTimeWIB(att.check_in_at)}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          att.status === "hadir"
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                            : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+                        }`}
+                      >
+                        {att.status === "hadir" ? "Hadir" : "Terlambat"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </>
         ) : (

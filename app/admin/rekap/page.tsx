@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   Download,
+  Eye,
   Image as ImageIcon,
   Loader2,
   MapPin,
@@ -36,7 +37,7 @@ function shiftDateString(baseYmd: string, deltaDays: number): string {
 }
 
 export default function AdminRekapPage() {
-  const [viewMode, setViewMode] = useState<"akumulasi" | "detail">("akumulasi");
+  const [viewMode, setViewMode] = useState<"acara" | "akumulasi" | "detail">("acara");
   const [quickRange, setQuickRange] = useState<"7" | "30" | "60" | "month">("30");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -44,6 +45,7 @@ export default function AdminRekapPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusGroupFilter, setStatusGroupFilter] = useState<"all" | "active" | "inactive">("all");
   const [memberFilter, setMemberFilter] = useState<string>("all");
+  const [activityFilter, setActivityFilter] = useState<number | "all">("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const [members, setMembers] = useState<Profile[]>([]);
@@ -211,13 +213,17 @@ export default function AdminRekapPage() {
 
   const filteredDetailRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return records;
     return records.filter((r) => {
+      if (activityFilter !== "all" && r.activity_id !== activityFilter) {
+        return false;
+      }
+      if (!q) return true;
       const name = (r.profiles?.full_name || "").toLowerCase();
       const code = (r.profiles?.guide_code || "").toLowerCase();
-      return name.includes(q) || code.includes(q);
+      const actTitle = (r.activities?.title || "").toLowerCase();
+      return name.includes(q) || code.includes(q) || actTitle.includes(q);
     });
-  }, [records, searchQuery]);
+  }, [records, searchQuery, activityFilter]);
 
   const openPhotoModal = async (att: Attendance) => {
     setPhotoModal({
@@ -323,10 +329,10 @@ export default function AdminRekapPage() {
   };
 
   return (
-    <AppShell requireAdmin>
-      <div className="space-y-4">
-        {/* SIAPEL Header Bar */}
-        <div className="flex items-center justify-between gap-2">
+    <AppShell requireAdmin mobileTitle="Rekapitulasi Presensi">
+      <div className="mx-auto max-w-2xl space-y-4">
+        {/* Desktop Header Bar */}
+        <div className="hidden items-center justify-between gap-2 md:flex">
           <h1 className="text-lg font-bold text-slate-900 sm:text-xl dark:text-white">
             Rekapitulasi Presensi
           </h1>
@@ -336,8 +342,17 @@ export default function AdminRekapPage() {
           </div>
         </div>
 
+        <div>
+          <h2 className="text-base font-bold text-slate-900 md:hidden dark:text-white">
+            Rekapitulasi Presensi
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Pusat monitoring presensi acara dan kehadiran anggota Dharma Wanita
+          </p>
+        </div>
+
         {/* SIAPEL Mode & Quick Range Card */}
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
+        <section className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <Link
@@ -347,21 +362,36 @@ export default function AdminRekapPage() {
                 <ChevronLeft className="h-4 w-4" />
               </Link>
               <span className="text-sm font-bold text-slate-900 dark:text-white">
-                Presensi Harian
+                Monitoring Kehadiran
               </span>
             </div>
 
-            {/* Segmented Toggle: Akumulasi | Log Detail */}
+            {/* Segmented Toggle: Per Acara | Akumulasi | Log Detail */}
             <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#0b121e]">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode("acara");
+                  setActivityFilter("all");
+                  setMemberFilter("all");
+                }}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                  viewMode === "acara"
+                    ? "bg-cyan-600 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                Per Acara
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setViewMode("akumulasi");
                   setMemberFilter("all");
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
                   viewMode === "akumulasi"
-                    ? "bg-cyan-400 text-slate-950 shadow-xs"
+                    ? "bg-cyan-600 text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
@@ -370,9 +400,9 @@ export default function AdminRekapPage() {
               <button
                 type="button"
                 onClick={() => setViewMode("detail")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
                   viewMode === "detail"
-                    ? "bg-cyan-400 text-slate-950 shadow-xs"
+                    ? "bg-cyan-600 text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
@@ -524,6 +554,69 @@ export default function AdminRekapPage() {
               + Buat Acara Baru
             </Link>
           </div>
+        ) : viewMode === "acara" ? (
+          /* Per-Acara Cards matching Screenshot 5 */
+          <div className="space-y-3">
+            {activitiesInRange
+              .filter((act) => {
+                const q = searchQuery.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  act.title.toLowerCase().includes(q) ||
+                  (act.location_name || "").toLowerCase().includes(q)
+                );
+              })
+              .map((act) => {
+                const countHadir = records.filter((r) => r.activity_id === act.id).length;
+                return (
+                  <div
+                    key={act.id}
+                    className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]"
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                          {act.title}
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {act.description || act.category}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        {countHadir} Hadir
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3.5 text-xs dark:border-slate-800 dark:bg-[#0b121e]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">Tanggal Acara:</span>
+                        <span className="font-bold text-slate-900 dark:text-white">
+                          {formatDateID(act.activity_date)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">Jam Presensi:</span>
+                        <span className="font-mono font-bold text-cyan-700 dark:text-cyan-400">
+                          {act.start_time.slice(0, 5)} - {act.end_time.slice(0, 5)} WIB
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivityFilter(act.id);
+                        setViewMode("detail");
+                      }}
+                      className="flex h-11.5 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 text-xs font-bold text-white shadow-xs transition hover:bg-cyan-500 active:scale-[0.99]"
+                    >
+                      <Eye className="h-4 w-4" />
+                      <span>Buka Presensi Acara</span>
+                    </button>
+                  </div>
+                );
+              })}
+          </div>
         ) : viewMode === "akumulasi" ? (
           /* Akumulasi Per-Member Cards matching Screenshots 4 & 6 */
           <div className="space-y-3">
@@ -626,12 +719,19 @@ export default function AdminRekapPage() {
         ) : (
           /* Log Detail View */
           <div className="space-y-3">
-            {memberFilter !== "all" && (
+            {(memberFilter !== "all" || activityFilter !== "all") && (
               <div className="flex items-center justify-between rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-700 dark:text-cyan-300">
-                <span>Menampilkan log personel terpilih</span>
+                <span>
+                  {activityFilter !== "all"
+                    ? "Menampilkan presensi acara terpilih"
+                    : "Menampilkan log personel terpilih"}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setMemberFilter("all")}
+                  onClick={() => {
+                    setMemberFilter("all");
+                    setActivityFilter("all");
+                  }}
                   className="font-bold underline"
                 >
                   Tampilkan Semua
