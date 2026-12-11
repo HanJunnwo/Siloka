@@ -15,6 +15,7 @@ interface GeofenceMiniMapProps {
   isWithinRadius?: boolean;
   heightClass?: string;
   borderless?: boolean;
+  hideControls?: boolean;
   interactivePick?: boolean;
   onPickLocation?: (lat: number, lng: number) => void;
   onRefreshGPS?: () => void;
@@ -31,6 +32,7 @@ export function GeofenceMiniMap({
   isWithinRadius = false,
   heightClass = "h-52",
   borderless = false,
+  hideControls = false,
   interactivePick = false,
   onPickLocation,
   onRefreshGPS,
@@ -136,22 +138,12 @@ export function GeofenceMiniMap({
       .addTo(group);
 
     if (hasUser) {
-      if (userAccuracy && userAccuracy > 0 && userAccuracy < 500) {
-        L.circle([userLat, userLng], {
-          radius: userAccuracy,
-          color: "#10b981",
-          weight: 1,
-          fillColor: "#10b981",
-          fillOpacity: 0.08,
-        }).addTo(group);
-      }
-
-      // SIAPEL-style green user pin
+      // SIAPEL-style green user pin with pulsing radar ring
       const userIcon = L.divIcon({
         className: "",
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:#10b981;border:2.5px solid #ffffff;box-shadow:0 0 0 4px rgba(16,185,129,0.28);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:32px;"><span class="siloka-user-pulse-ring" style="position:absolute;inset:2px;border-radius:9999px;background:rgba(16,185,129,0.45);"></span><div style="position:relative;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:#10b981;border:2.5px solid #ffffff;box-shadow:0 2px 8px rgba(16,185,129,0.45);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div></div>`,
       });
 
       L.marker([userLat, userLng], { icon: userIcon })
@@ -204,26 +196,28 @@ export function GeofenceMiniMap({
       />
 
       {/* Minimal top-right map controls */}
-      <div className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={recenterMap}
-          title="Pusatkan Peta"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-white/90 text-slate-700 shadow-xs backdrop-blur transition hover:bg-white dark:border-slate-700 dark:bg-[#0f1724]/90 dark:text-cyan-400"
-        >
-          <Crosshair className="h-4 w-4" />
-        </button>
+      {!hideControls && (
+        <div className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={recenterMap}
+            title="Pusatkan Peta"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-white/90 text-slate-700 shadow-xs backdrop-blur transition hover:bg-white dark:border-slate-700 dark:bg-[#0f1724]/90 dark:text-cyan-400"
+          >
+            <Crosshair className="h-4 w-4" />
+          </button>
 
-        <a
-          href={`https://www.google.com/maps?q=${targetLat},${targetLng}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Buka di Google Maps"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-white/90 text-slate-700 shadow-xs backdrop-blur transition hover:bg-white dark:border-slate-700 dark:bg-[#0f1724]/90 dark:text-slate-300"
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      </div>
+          <a
+            href={`https://www.google.com/maps?q=${targetLat},${targetLng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Buka di Google Maps"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-white/90 text-slate-700 shadow-xs backdrop-blur transition hover:bg-white dark:border-slate-700 dark:bg-[#0f1724]/90 dark:text-slate-300"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      )}
     </div>
   );
 }

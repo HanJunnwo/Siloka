@@ -640,6 +640,7 @@ export default function DashboardPage() {
                   userAccuracy={coords?.accuracy ?? null}
                   isWithinRadius={isWithinRadius}
                   heightClass="h-52"
+                  hideControls
                   onRefreshGPS={refreshLocation}
                 />
 

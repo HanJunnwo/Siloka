@@ -631,6 +631,7 @@ function AbsenContent() {
             isWithinRadius={isWithinRadius}
             heightClass="h-56"
             borderless
+            hideControls
             onRefreshGPS={refreshLocation}
           />
 
@@ -887,7 +888,7 @@ function AbsenContent() {
             Sesi Acara Hari Ini
           </p>
           <Link
-            href="/riwayat?tab=acara"
+            href="/agenda"
             className="text-xs font-bold text-cyan-600 hover:underline dark:text-cyan-400"
           >
             Lihat Agenda →

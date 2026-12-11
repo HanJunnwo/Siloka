@@ -32,7 +32,7 @@ interface NavItem {
 
 const MEMBER_NAV: NavItem[] = [
   { href: "/dashboard", label: "Beranda", shortLabel: "Beranda", icon: Home },
-  { href: "/riwayat?tab=acara", label: "Agenda Acara", shortLabel: "Agenda", icon: Calendar },
+  { href: "/agenda", label: "Agenda Acara", shortLabel: "Agenda", icon: Calendar },
   { href: "/absen", label: "Absen & Wajah", shortLabel: "Absen", icon: ScanFace },
   { href: "/riwayat", label: "Riwayat Absen", shortLabel: "Riwayat", icon: Clock },
   { href: "/profil", label: "Pengaturan & Profil", shortLabel: "Pengaturan", icon: Settings },
