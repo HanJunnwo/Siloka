@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -8,6 +9,7 @@ import {
   CalendarCheck,
   Camera,
   Check,
+  ChevronLeft,
   Clock,
   Loader2,
   X,
@@ -168,25 +170,35 @@ function RiwayatContent() {
 
   return (
     <>
-      <div className="space-y-4">
-        {/* Header + SIAPEL Segmented Tab */}
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">
-              Riwayat & Rekap Saya
+      <div className="mx-auto max-w-2xl space-y-4">
+        {/* Top Back Header matching Agenda & Profil (Judul besar + keterangan singkat) */}
+        <header className="flex items-center gap-3 pt-1">
+          <Link
+            href="/dashboard"
+            aria-label="Kembali ke Beranda"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0f1724] dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg font-bold text-slate-900 dark:text-white">
+              Riwayat Presensi
             </h1>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Catatan presensi serta daftar acara yang telah berlangsung.
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              Catatan hadir dan daftar acara yang telah berlangsung
             </p>
           </div>
+        </header>
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#0f1724]">
+        {/* Segmented Tab */}
+        <div className="flex justify-end">
+          <div className="grid w-full grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#0f1724]">
             <button
               type="button"
               onClick={() => router.replace("/riwayat")}
-              className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                 tab === "absen"
-                  ? "bg-cyan-400 text-slate-950"
+                  ? "bg-cyan-600 text-white"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
               }`}
             >
@@ -195,13 +207,13 @@ function RiwayatContent() {
             <button
               type="button"
               onClick={() => router.replace("/riwayat?tab=acara")}
-              className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                 tab === "acara"
-                  ? "bg-cyan-400 text-slate-950"
+                  ? "bg-cyan-600 text-white"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
               }`}
             >
-              Riwayat Acara Lalu ({pastActivities.length})
+              Acara Lalu ({pastActivities.length})
             </button>
           </div>
         </div>
@@ -449,7 +461,7 @@ function RiwayatContent() {
 
 export default function RiwayatPage() {
   return (
-    <AppShell requireUserOnly>
+    <AppShell requireUserOnly hideMobileHeader>
       <Suspense
         fallback={
           <div className="flex min-h-[50vh] items-center justify-center">

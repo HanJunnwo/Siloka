@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   CalendarCheck,
+  Camera,
   CheckCircle2,
   ChevronLeft,
   Loader2,
@@ -56,10 +57,9 @@ function AbsenContent() {
   const searchParams = useSearchParams();
   const initialActivityParam = searchParams.get("activity");
   const initialModeParam = searchParams.get("mode");
-  const enrollSectionRef = useRef<HTMLElement | null>(null);
 
-  const [showEnrollPanel, setShowEnrollPanel] = useState(
-    initialModeParam === "daftar-wajah"
+  const [cameraModal, setCameraModal] = useState<"verify" | "enroll" | null>(
+    initialModeParam === "daftar-wajah" ? "enroll" : null
   );
   const [settings, setSettings] = useState<GeofenceSettings | null>(null);
   const [todayActivities, setTodayActivities] = useState<Activity[]>([]);
@@ -78,6 +78,9 @@ function AbsenContent() {
 
   const [submitting, setSubmitting] = useState(false);
   const [savingFace, setSavingFace] = useState(false);
+  const [savingBiodata, setSavingBiodata] = useState(false);
+  const [bioFullName, setBioFullName] = useState("");
+  const [bioPhone, setBioPhone] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [enrollSuccessMessage, setEnrollSuccessMessage] = useState<string | null>(
     null
@@ -89,6 +92,9 @@ function AbsenContent() {
 
   const hasFaceEnrolled = Boolean(
     profile?.face_descriptor && profile.face_descriptor.length > 0
+  );
+  const hasCompletedBiodata = Boolean(
+    profile?.full_name?.trim() && profile?.phone?.trim()
   );
 
   // Live running clock updating every second (08.27 .49 format)
@@ -283,10 +289,55 @@ function AbsenContent() {
   const openEnrollFlow = () => {
     handleResetCapture();
     setEnrollSuccessMessage(null);
-    setShowEnrollPanel(true);
-    setTimeout(() => {
-      enrollSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
+    setBioFullName(profile?.full_name ?? "");
+    setBioPhone(profile?.phone ?? "");
+    setCameraModal("enroll");
+  };
+
+  const openVerifyFlow = () => {
+    handleResetCapture();
+    setSubmitError(null);
+    setBioFullName(profile?.full_name ?? "");
+    setBioPhone(profile?.phone ?? "");
+    setCameraModal("verify");
+  };
+
+  const closeCameraModal = () => {
+    handleResetCapture();
+    setCameraModal(null);
+  };
+
+  const handleSaveBiodata = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    const cleanName = bioFullName.trim();
+    const cleanPhone = bioPhone.trim();
+    if (!cleanName || cleanPhone.length < 9) {
+      setSubmitError("Mohon isi Nama Lengkap dan Nomor WhatsApp aktif (minimal 9 digit).");
+      return;
+    }
+
+    setSavingBiodata(true);
+    setSubmitError(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: cleanName,
+          phone: cleanPhone,
+        })
+        .eq("id", user.id);
+
+      if (error) throw new Error(error.message);
+      await refreshProfile();
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Gagal menyimpan biodata."
+      );
+    } finally {
+      setSavingBiodata(false);
+    }
   };
 
   const handleSaveFace = async () => {
@@ -326,7 +377,7 @@ function AbsenContent() {
 
       await refreshProfile();
       handleResetCapture();
-      setShowEnrollPanel(false);
+      setCameraModal(null);
       setEnrollSuccessMessage(
         "Data wajah berhasil disimpan! Sekarang wajah Anda siap diverifikasi saat absen."
       );
@@ -396,6 +447,7 @@ function AbsenContent() {
       }
 
       handleResetCapture();
+      setCameraModal(null);
       await loadData();
     } catch (err) {
       setSubmitError(
@@ -425,7 +477,7 @@ function AbsenContent() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      {/* Reference Top Header: < Back + Name + Badge + Guide Code · Terminal Presensi */}
+      {/* Header matching Agenda & Profil (Judul besar + keterangan singkat) */}
       <header className="flex items-center gap-3 pt-1">
         <Link
           href="/dashboard"
@@ -436,17 +488,11 @@ function AbsenContent() {
         </Link>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-base font-bold text-slate-900 dark:text-white">
-              {profile?.full_name || "Anggota Dharma Wanita"}
-            </h1>
-            <span className="inline-flex shrink-0 items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
-              Tour Guide
-            </span>
-          </div>
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">
+            Presensi &amp; Wajah
+          </h1>
           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-            {profile?.guide_code ? `Kode: ${profile.guide_code} · ` : ""}
-            Terminal Presensi
+            Lokasi GPS, daftar wajah, dan absen kamera otomatis
           </p>
         </div>
       </header>
@@ -692,50 +738,191 @@ function AbsenContent() {
             <ScanFace className="h-5 w-5" />
             <span>Daftar Wajah Sekarang untuk Absen</span>
           </button>
-        ) : !showEnrollPanel ? (
-          /* Active Attendance Face Verification Camera */
-          <div className="space-y-3 rounded-2xl border border-cyan-200/80 bg-slate-50/70 p-3.5 dark:border-cyan-500/30 dark:bg-[#0b121e]">
-            <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-                <ScanFace className="h-4 w-4 text-cyan-500" />
-                <span>
-                  Verifikasi Wajah ({modeAction === "checkin" ? "Absen Masuk" : "Absen Pulang"})
-                </span>
-              </p>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                Dalam Radius
-              </span>
+        ) : (
+          <button
+            type="button"
+            onClick={openVerifyFlow}
+            disabled={!profile?.is_active}
+            className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-500 active:scale-[0.98] disabled:opacity-50"
+          >
+            <Camera className="h-5 w-5" />
+            <span>
+              {modeAction === "checkin"
+                ? "Mulai Absen Masuk (Scan Wajah)"
+                : "Mulai Absen Pulang (Scan Wajah)"}
+            </span>
+          </button>
+        )}
+      </section>
+
+      {/* FLOATING MODAL CARD FOR BIODATA CHECK + ABSEN & DAFTAR WAJAH */}
+      {cameraModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
+          <div className="max-h-[92dvh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-800 dark:bg-[#0f1724]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                  <ScanFace
+                    className={`h-4.5 w-4.5 ${
+                      !hasCompletedBiodata || cameraModal === "enroll"
+                        ? "text-amber-500"
+                        : "text-cyan-500"
+                    }`}
+                  />
+                  <span>
+                    {!hasCompletedBiodata
+                      ? "Lengkapi Biodata Anggota"
+                      : cameraModal === "enroll"
+                      ? hasFaceEnrolled
+                        ? "Perbarui Data Wajah"
+                        : "Daftar Wajah Biometrik"
+                      : modeAction === "checkin"
+                      ? "Absen Masuk · Scan Wajah"
+                      : "Absen Pulang · Scan Wajah"}
+                  </span>
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {!hasCompletedBiodata
+                    ? "Isi nomor WhatsApp aktif untuk pengingat absen sebelum melanjutkan."
+                    : "Arahkan wajah ke tengah lingkaran, foto akan tertangkap otomatis."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeCameraModal}
+                aria-label="Tutup kamera"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            <FaceCamera
-              mode="verify"
-              enrolledDescriptor={profile?.face_descriptor}
-              threshold={settings?.face_match_threshold ?? 0.52}
-              requireFaceMatch={settings?.require_face_match ?? true}
-              capturedPreviewUrl={captured?.previewUrl}
-              onCapture={(payload) => {
-                setCaptured(payload);
-                setSubmitError(null);
-              }}
-              onResetCapture={handleResetCapture}
-              disabled={!profile?.is_active}
-            />
+            {!hasCompletedBiodata ? (
+              <form onSubmit={handleSaveBiodata} className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={bioFullName}
+                    onChange={(e) => setBioFullName(e.target.value)}
+                    placeholder="Masukkan nama lengkap Anda"
+                    className="h-11.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+                  />
+                </div>
 
-            {submitError && (
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Email Terdaftar
+                  </label>
+                  <input
+                    type="email"
+                    disabled
+                    value={profile?.email ?? user?.email ?? ""}
+                    className="h-11.5 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-500 dark:border-slate-800 dark:bg-[#0b121e]/70 dark:text-slate-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Nomor WhatsApp / HP Aktif
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={bioPhone}
+                    onChange={(e) => setBioPhone(e.target.value)}
+                    placeholder="Contoh: 081234567890"
+                    className="h-11.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Digunakan untuk mengirim pengingat jadwal absen lewat WhatsApp.
+                  </p>
+                </div>
+
+                {submitError && (
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={savingBiodata}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-500 active:scale-[0.98] disabled:opacity-50"
+                >
+                  {savingBiodata ? (
+                    <>
+                      <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                      <span>Menyimpan Biodata...</span>
+                    </>
+                  ) : (
+                    <span>Simpan &amp; Lanjut ke Kamera</span>
+                  )}
+                </button>
+              </form>
+            ) : cameraModal === "enroll" ? (
+              <FaceCamera
+                mode="enroll"
+                capturedPreviewUrl={captured?.previewUrl}
+                onCapture={(payload) => {
+                  setCaptured(payload);
+                  setSubmitError(null);
+                }}
+                onResetCapture={handleResetCapture}
+              />
+            ) : (
+              <FaceCamera
+                mode="verify"
+                enrolledDescriptor={profile?.face_descriptor}
+                threshold={settings?.face_match_threshold ?? 0.52}
+                requireFaceMatch={settings?.require_face_match ?? true}
+                capturedPreviewUrl={captured?.previewUrl}
+                onCapture={(payload) => {
+                  setCaptured(payload);
+                  setSubmitError(null);
+                }}
+                onResetCapture={handleResetCapture}
+                disabled={!profile?.is_active}
+              />
+            )}
+
+            {hasCompletedBiodata && submitError && (
               <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{submitError}</span>
               </div>
             )}
 
-            {captured && (
+            {hasCompletedBiodata && captured && (
               <button
                 type="button"
-                onClick={handleSubmitAttendance}
-                disabled={submitting || !coords}
-                className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-500 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-400 active:scale-[0.98] disabled:opacity-50"
+                onClick={
+                  cameraModal === "enroll" ? handleSaveFace : handleSubmitAttendance
+                }
+                disabled={
+                  cameraModal === "enroll"
+                    ? savingFace
+                    : submitting || !coords
+                }
+                className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-500 active:scale-[0.98] disabled:opacity-50"
               >
-                {submitting ? (
+                {cameraModal === "enroll" ? (
+                  savingFace ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <span>Menyimpan Data Wajah...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4.5 w-4.5" />
+                      <span>Simpan Data Wajah</span>
+                    </>
+                  )
+                ) : submitting ? (
                   <>
                     <Loader2 className="h-5 w-5 animate-spin" />
                     <span>Mengirim Absen...</span>
@@ -753,78 +940,7 @@ function AbsenContent() {
               </button>
             )}
           </div>
-        ) : null}
-      </section>
-
-      {/* INLINE FACE ENROLLMENT CAMERA SECTION (Expanded on Daftar / Perbarui Wajah) */}
-      {showEnrollPanel && (
-        <section
-          ref={enrollSectionRef}
-          className="space-y-3 rounded-3xl border-2 border-amber-300 bg-white p-4 shadow-xs dark:border-amber-500/40 dark:bg-[#0f1724]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                <ScanFace className="h-4.5 w-4.5 text-amber-500" />
-                <span>
-                  {hasFaceEnrolled ? "Perbarui Data Wajah" : "Daftar Wajah Biometrik"}
-                </span>
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Arahkan wajah ke tengah lingkaran, foto akan tertangkap otomatis.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                handleResetCapture();
-                setShowEnrollPanel(false);
-              }}
-              aria-label="Tutup kamera daftar wajah"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <FaceCamera
-            mode="enroll"
-            capturedPreviewUrl={captured?.previewUrl}
-            onCapture={(payload) => {
-              setCaptured(payload);
-              setSubmitError(null);
-            }}
-            onResetCapture={handleResetCapture}
-          />
-
-          {submitError && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{submitError}</span>
-            </div>
-          )}
-
-          {captured && (
-            <button
-              type="button"
-              onClick={handleSaveFace}
-              disabled={savingFace}
-              className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-500 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-400 active:scale-[0.98] disabled:opacity-50"
-            >
-              {savingFace ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  <span>Menyimpan Data Wajah...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="h-4.5 w-4.5" />
-                  <span>Simpan Data Wajah</span>
-                </>
-              )}
-            </button>
-          )}
-        </section>
+        </div>
       )}
 
       {/* CARD 2: STATUS BIOMETRIK WAJAH (Matches Screenshot 2) */}

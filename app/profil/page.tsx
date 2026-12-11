@@ -37,11 +37,7 @@ function ProfileForm({
   onSaved: () => Promise<void>;
 }) {
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
-  const [guideCode, setGuideCode] = useState(profile?.guide_code ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
-  const [specialization, setSpecialization] = useState(
-    profile?.specialization ?? ""
-  );
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [saving, setSaving] = useState(false);
@@ -79,9 +75,7 @@ function ProfileForm({
         .from("profiles")
         .update({
           full_name: fullName.trim(),
-          guide_code: guideCode.trim() || null,
           phone: phone.trim() || null,
-          specialization: specialization.trim() || null,
         })
         .eq("id", userId);
 
@@ -160,41 +154,19 @@ function ProfileForm({
 
         <div>
           <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-            Kode Anggota / Pemandu Dharma Wanita
-          </label>
-          <input
-            type="text"
-            value={guideCode}
-            onChange={(e) => setGuideCode(e.target.value)}
-            placeholder="Contoh: DW-001"
-            className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
             Nomor WhatsApp / HP
           </label>
           <input
             type="tel"
+            required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="081234567890"
+            placeholder="Contoh: 081234567890"
             className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
           />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-            Keahlian / Bidang Pemanduan
-          </label>
-          <input
-            type="text"
-            value={specialization}
-            onChange={(e) => setSpecialization(e.target.value)}
-            placeholder="Contoh: Pemandu Wisata Budaya & Sejarah"
-            className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-          />
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            Digunakan untuk pengiriman pengingat absen via WhatsApp.
+          </p>
         </div>
 
         <div>
@@ -339,9 +311,7 @@ export default function ProfilPage() {
             {profile?.full_name || "Anggota Dharma Wanita"}
           </h2>
           <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-            {profile?.guide_code
-              ? `Kode: ${profile.guide_code}`
-              : profile?.email}
+            {profile?.phone || profile?.email}
           </p>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">

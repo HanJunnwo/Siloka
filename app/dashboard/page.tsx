@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Calendar,
   CalendarDays,
   Camera,
   CheckCircle2,
@@ -12,7 +11,6 @@ import {
   MapPin,
   RefreshCw,
   ScanFace,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -33,6 +31,19 @@ function formatLiveClockWIB(): string {
   }).format(new Date());
 }
 
+function getGreetingWIB(): string {
+  const hourStr = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    hour12: false,
+  }).format(new Date());
+  const hour = Number(hourStr);
+  if (hour < 11) return "Selamat Pagi";
+  if (hour < 15) return "Selamat Siang";
+  if (hour < 18) return "Selamat Sore";
+  return "Selamat Malam";
+}
+
 export default function DashboardPage() {
   const { user, profile } = useAuth();
   const [settings, setSettings] = useState<GeofenceSettings | null>(null);
@@ -51,11 +62,13 @@ export default function DashboardPage() {
   const [recentTodayAttendances, setRecentTodayAttendances] = useState<Attendance[]>([]);
   const [todayStr, setTodayStr] = useState("");
   const [liveClock, setLiveClock] = useState("--:--:--");
+  const [greeting, setGreeting] = useState("Halo");
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
     const timer = setInterval(() => {
       setLiveClock(formatLiveClockWIB());
+      setGreeting(getGreetingWIB());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -104,6 +117,7 @@ export default function DashboardPage() {
 
       setTodayStr(today);
       setLiveClock(formatLiveClockWIB());
+      setGreeting(getGreetingWIB());
       if (geoRes.data) setSettings(geoRes.data as GeofenceSettings);
       if (attTodayRes.data) setTodayAttendances(attTodayRes.data as Attendance[]);
       if (attMonthRes.data) setMonthAttendances(attMonthRes.data as Attendance[]);
@@ -245,71 +259,50 @@ export default function DashboardPage() {
   const isAdmin = profile?.role === "admin";
 
   return (
-    <AppShell mobileTitle={isAdmin ? "Dashboard Monitoring" : undefined}>
+    <AppShell
+      mobileTitle={isAdmin ? "Dashboard Monitoring" : undefined}
+      hideMobileHeader={!isAdmin}
+    >
       <div className="space-y-4">
-        {/* SIAPEL Identity Card (Shown on Desktop or User mobile) */}
-        <section
-          className={`rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724] ${
-            isAdmin ? "hidden md:block" : ""
-          }`}
-        >
-          <div className="flex items-center gap-3.5">
+        {/* Top Greeting Header for User (Matches Reference: Avatar + Sapaan Nama + No Telpon) */}
+        {!isAdmin ? (
+          <header className="flex items-center gap-3.5 pt-1">
             {facePhotoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={facePhotoUrl}
                 alt="Foto profil"
-                className="h-14 w-14 shrink-0 rounded-2xl border border-slate-200 object-cover dark:border-slate-700"
+                className="h-12 w-12 shrink-0 rounded-full border-2 border-cyan-400 object-cover shadow-2xs"
               />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/30 bg-cyan-500/15 text-lg font-bold text-cyan-600 dark:text-cyan-400">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-cyan-400 bg-cyan-50 text-base font-bold text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
                 {(profile?.full_name || "A").slice(0, 1).toUpperCase()}
               </div>
             )}
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <h1 className="truncate text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-                  {profile?.full_name || "Anggota"}
-                </h1>
-                <span className="shrink-0 font-mono text-xs font-bold text-cyan-600 dark:text-cyan-400">
-                  {liveClock} WIB
-                </span>
-              </div>
-
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    isAdmin
-                      ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                      : "border border-cyan-500/30 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
-                  }`}
-                >
-                  {isAdmin && <ShieldCheck className="h-3 w-3" />}
-                  {isAdmin ? "Akun Admin / Ketua" : "Akun Anggota (User)"}
-                </span>
-              </div>
+              <h1 className="truncate text-base font-bold text-slate-900 sm:text-lg dark:text-white">
+                {greeting}, {profile?.full_name || "Anggota"}
+              </h1>
             </div>
-          </div>
-
-          <div className="my-3.5 h-px bg-slate-200 dark:bg-slate-800" />
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
-              <Calendar className="h-3.5 w-3.5" />
-              {todayStr ? formatDateID(todayStr) : "Hari Ini"}
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <Clock className="h-3.5 w-3.5 text-cyan-500" />
-              {isAdmin
-                ? "Mode Pengelola Acara & Rekap"
-                : activeTodayActivity
-                ? `${activeTodayActivity.start_time.slice(0, 5)}–${activeTodayActivity.end_time.slice(0, 5)} WIB`
-                : "Menunggu jadwal acara Admin"}
-            </span>
-          </div>
-        </section>
+          </header>
+        ) : (
+          <section className="hidden rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs md:block dark:border-slate-800/90 dark:bg-[#0f1724]">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-bold text-slate-900 dark:text-white">
+                  {profile?.full_name || "Admin"}
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {todayStr ? formatDateID(todayStr) : "Hari Ini"} · Mode Pengelola Acara &amp; Rekap
+                </p>
+              </div>
+              <span className="font-mono text-xs font-bold text-cyan-600 dark:text-cyan-400">
+                {liveClock} WIB
+              </span>
+            </div>
+          </section>
+        )}
 
         {isAdmin ? (
           /* ================= ADMIN MONITORING DASHBOARD (Matches Reference 6) ================= */
