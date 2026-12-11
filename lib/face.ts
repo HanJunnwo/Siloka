@@ -99,8 +99,8 @@ export async function detectSingleFaceDescriptor(
   }
 
   const options = new faceapi.TinyFaceDetectorOptions({
-    inputSize: 224,
-    scoreThreshold: 0.4,
+    inputSize: 320,
+    scoreThreshold: 0.5,
   });
 
   const detections = await faceapi

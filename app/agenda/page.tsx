@@ -177,7 +177,7 @@ export default function AgendaPage() {
                         <span className="text-slate-500 dark:text-slate-400">
                           Target Peserta:
                         </span>
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-bold text-cyan-600 dark:text-cyan-400">
                           Seluruh Anggota Dharma Wanita
                         </span>
                       </div>
@@ -243,7 +243,7 @@ export default function AgendaPage() {
                             </p>
                           )}
                           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                            <span className="inline-flex items-center rounded-full bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
                               {act.category}
                             </span>
                             {act.location_name && (

@@ -3,7 +3,7 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Compass, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { Compass, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -171,13 +171,14 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--background)] px-4 py-6">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Beranda</span>
-        </Link>
+        <div className="flex items-center gap-2.5 px-1">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
+            <Compass className="h-5 w-5" />
+          </div>
+          <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+            SILOKA
+          </span>
+        </div>
         <ThemeToggle />
       </div>
 

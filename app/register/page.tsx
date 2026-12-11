@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  BadgeInfo,
   CheckCircle2,
   Compass,
   Loader2,
@@ -82,11 +81,11 @@ export default function RegisterPage() {
     <div className="flex min-h-dvh flex-col bg-[var(--background)] px-4 py-6">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <Link
-          href="/"
+          href="/login"
           className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Beranda</span>
+          <span>Masuk</span>
         </Link>
         <ThemeToggle />
       </div>
@@ -105,16 +104,9 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-cyan-800 dark:text-cyan-300">
-            <BadgeInfo className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              Pendaftaran baru otomatis menjadi <strong>User (Anggota Tour Guide)</strong>. Hanya akun Admin utama yang dapat mengelola acara, titik lokasi, dan rekap.
-            </span>
-          </div>
-
           {needsEmailConfirm ? (
-            <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
+            <div className="space-y-4 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-5 text-center">
+              <CheckCircle2 className="mx-auto h-10 w-10 text-cyan-500" />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Pendaftaran Berhasil!

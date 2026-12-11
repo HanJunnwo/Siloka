@@ -35,7 +35,8 @@ interface FaceCameraProps {
   disabledMessage?: string;
 }
 
-const REQUIRED_STABLE_FRAMES = 3;
+const REQUIRED_STABLE_FRAMES = 6;
+const SCAN_INTERVAL_MS = 500;
 
 export function FaceCamera({
   mode,
@@ -354,18 +355,54 @@ export function FaceCamera({
           return;
         }
 
+        // Check face size & centering for higher biometric accuracy
+        if (res.box) {
+          const widthRatio = res.box.width / targetW;
+          const centerXRatio = (res.box.x + res.box.width / 2) / targetW;
+          const centerYRatio = (res.box.y + res.box.height / 2) / targetH;
+
+          if (widthRatio < 0.22) {
+            stableFramesRef.current = 0;
+            setLiveStatus({
+              detected: true,
+              multipleFaces: false,
+              matched: false,
+              progress: 0,
+              message: "Dekatkan wajah sedikit ke tengah lingkaran",
+            });
+            return;
+          }
+
+          if (
+            centerXRatio < 0.25 ||
+            centerXRatio > 0.75 ||
+            centerYRatio < 0.22 ||
+            centerYRatio > 0.78
+          ) {
+            stableFramesRef.current = 0;
+            setLiveStatus({
+              detected: true,
+              multipleFaces: false,
+              matched: false,
+              progress: 0,
+              message: "Geser posisi agar wajah tepat di tengah lingkaran",
+            });
+            return;
+          }
+        }
+
         let isMatch = false;
         if (mode === "enroll") {
-          isMatch = res.score >= 0.45;
+          isMatch = res.score >= 0.65;
         } else if (enrolledDescriptor && enrolledDescriptor.length > 0) {
           const cmp = compareFaceDescriptors(
             res.descriptor,
             enrolledDescriptor,
             threshold
           );
-          isMatch = cmp.matched;
+          isMatch = res.score >= 0.55 && cmp.matched;
         } else {
-          isMatch = !requireFaceMatch;
+          isMatch = !requireFaceMatch && res.score >= 0.55;
         }
 
         if (!isMatch) {
@@ -378,7 +415,7 @@ export function FaceCamera({
             message:
               mode === "verify"
                 ? "Wajah belum cocok. Hadap lurus ke kamera di tempat terang."
-                : "Dekatkan wajah agar terlihat lebih jelas.",
+                : "Hadap lurus ke kamera & pastikan cahaya cukup terang.",
           });
           return;
         }
@@ -397,7 +434,7 @@ export function FaceCamera({
           message:
             stableFramesRef.current >= REQUIRED_STABLE_FRAMES
               ? "Mengambil foto otomatis..."
-              : "Bagus! Tahan posisi wajah sebentar...",
+              : `Tahan posisi wajah (${stableFramesRef.current}/${REQUIRED_STABLE_FRAMES})...`,
         });
 
         if (stableFramesRef.current >= REQUIRED_STABLE_FRAMES) {
@@ -415,7 +452,7 @@ export function FaceCamera({
       } finally {
         busy = false;
       }
-    }, 380);
+    }, SCAN_INTERVAL_MS);
 
     return () => {
       cancelled = true;

@@ -272,9 +272,8 @@ function AbsenContent() {
     );
   }, [todayAttendances, selectedActivityId]);
 
-  const modeAction: "checkin" | "checkout" | "completed" = useMemo(() => {
+  const modeAction: "checkin" | "completed" = useMemo(() => {
     if (!activeAttendance) return "checkin";
-    if (!activeAttendance.check_out_at) return "checkout";
     return "completed";
   }, [activeAttendance]);
 
@@ -406,8 +405,7 @@ function AbsenContent() {
       const supabase = createClient();
       const compressed = await compressSelfieBlob(captured.blob);
       const today = getJakartaDateString();
-      const prefix = modeAction === "checkin" ? "in" : "out";
-      const filePath = `${user.id}/${today}/${prefix}-${Date.now()}.jpg`;
+      const filePath = `${user.id}/${today}/kumpul-${Date.now()}.jpg`;
 
       const { error: uploadError } = await supabase.storage
         .from("attendance-photos")
@@ -420,31 +418,17 @@ function AbsenContent() {
         throw new Error("Gagal mengirim foto. Coba lagi.");
       }
 
-      if (modeAction === "checkin") {
-        const { data, error } = await supabase.rpc("submit_check_in", {
-          p_activity_id: selectedActivityId,
-          p_lat: coords.latitude,
-          p_lng: coords.longitude,
-          p_photo_path: filePath,
-          p_face_similarity: captured.similarity,
-          p_notes: null,
-        });
+      const { data, error } = await supabase.rpc("submit_check_in", {
+        p_activity_id: selectedActivityId,
+        p_lat: coords.latitude,
+        p_lng: coords.longitude,
+        p_photo_path: filePath,
+        p_face_similarity: captured.similarity,
+        p_notes: null,
+      });
 
-        if (error) throw new Error(error.message);
-        setSubmitSuccess({ type: "in", record: data as Attendance });
-      } else if (modeAction === "checkout" && activeAttendance) {
-        const { data, error } = await supabase.rpc("submit_check_out", {
-          p_attendance_id: activeAttendance.id,
-          p_lat: coords.latitude,
-          p_lng: coords.longitude,
-          p_photo_path: filePath,
-          p_face_similarity: captured.similarity,
-          p_notes: null,
-        });
-
-        if (error) throw new Error(error.message);
-        setSubmitSuccess({ type: "out", record: data as Attendance });
-      }
+      if (error) throw new Error(error.message);
+      setSubmitSuccess({ type: "in", record: data as Attendance });
 
       handleResetCapture();
       setCameraModal(null);
@@ -470,10 +454,8 @@ function AbsenContent() {
     todayActivities.length === 0
       ? "Menunggu jadwal acara Admin"
       : modeAction === "checkin"
-      ? "Belum absen masuk"
-      : modeAction === "checkout"
-      ? "Sudah masuk · Siap absen pulang"
-      : "Absen sesi hari ini selesai";
+      ? "Belum absen kumpul"
+      : "Absen kumpul sudah tercatat";
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -498,30 +480,22 @@ function AbsenContent() {
       </header>
 
       {enrollSuccessMessage && (
-        <section className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200">
-          <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <section className="flex items-start gap-2.5 rounded-2xl border border-cyan-200 bg-cyan-50 p-3.5 text-xs font-semibold text-cyan-800 dark:border-cyan-500/40 dark:bg-cyan-500/10 dark:text-cyan-200">
+          <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
           <span>{enrollSuccessMessage}</span>
         </section>
       )}
 
       {submitSuccess && (
-        <section className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/40 dark:bg-emerald-500/10">
-          <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <section className="flex items-center gap-3 rounded-2xl border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-500/40 dark:bg-cyan-500/10">
+          <CheckCircle2 className="h-7 w-7 shrink-0 text-cyan-600 dark:text-cyan-400" />
           <div>
-            <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
-              {submitSuccess.type === "in"
-                ? "Absen Masuk Berhasil Dicatat!"
-                : "Absen Pulang Berhasil Dicatat!"}
+            <p className="text-sm font-bold text-cyan-900 dark:text-cyan-200">
+              Absen Kumpul Berhasil Dicatat!
             </p>
-            <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
-              Waktu tercatat:{" "}
-              <strong>
-                {formatTimeWIB(
-                  submitSuccess.type === "in"
-                    ? submitSuccess.record.check_in_at
-                    : submitSuccess.record.check_out_at
-                )}
-              </strong>
+            <p className="mt-0.5 text-xs text-cyan-700 dark:text-cyan-300">
+              Jam kumpul tercatat:{" "}
+              <strong>{formatTimeWIB(submitSuccess.record.check_in_at)}</strong>
             </p>
           </div>
         </section>
@@ -643,7 +617,7 @@ function AbsenContent() {
                 isOutOfRadius
                   ? "bg-rose-50 text-rose-500 dark:bg-rose-500/15 dark:text-rose-400"
                   : isWithinRadius && coords
-                  ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
+                  ? "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400"
                   : "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400"
               }`}
             >
@@ -707,13 +681,12 @@ function AbsenContent() {
             <span>Belum Ada Sesi Acara Aktif</span>
           </div>
         ) : modeAction === "completed" ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center dark:border-emerald-500/30 dark:bg-emerald-500/10">
-            <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200">
-              Absen Sesi Ini Sudah Lengkap
+          <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4 text-center dark:border-cyan-500/30 dark:bg-cyan-500/10">
+            <p className="text-sm font-bold text-cyan-800 dark:text-cyan-200">
+              Absen Kumpul Sesi Ini Sudah Tercatat
             </p>
-            <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
-              Masuk: <strong>{formatTimeWIB(activeAttendance?.check_in_at)}</strong> ·
-              Pulang: <strong>{formatTimeWIB(activeAttendance?.check_out_at)}</strong>
+            <p className="mt-1 text-xs text-cyan-700 dark:text-cyan-300">
+              Jam Kumpul: <strong>{formatTimeWIB(activeAttendance?.check_in_at)}</strong>
             </p>
           </div>
         ) : activeTarget.require_geofence && (!coords || !isWithinRadius) ? (
@@ -746,11 +719,7 @@ function AbsenContent() {
             className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-500 active:scale-[0.98] disabled:opacity-50"
           >
             <Camera className="h-5 w-5" />
-            <span>
-              {modeAction === "checkin"
-                ? "Mulai Absen Masuk (Scan Wajah)"
-                : "Mulai Absen Pulang (Scan Wajah)"}
-            </span>
+            <span>Mulai Absen Kumpul (Scan Wajah)</span>
           </button>
         )}
       </section>
@@ -776,9 +745,7 @@ function AbsenContent() {
                       ? hasFaceEnrolled
                         ? "Perbarui Data Wajah"
                         : "Daftar Wajah Biometrik"
-                      : modeAction === "checkin"
-                      ? "Absen Masuk · Scan Wajah"
-                      : "Absen Pulang · Scan Wajah"}
+                      : "Absen Kumpul · Scan Wajah"}
                   </span>
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -930,11 +897,7 @@ function AbsenContent() {
                 ) : (
                   <>
                     <Send className="h-4.5 w-4.5" />
-                    <span>
-                      {modeAction === "checkin"
-                        ? "Kirim Absen Masuk"
-                        : "Kirim Absen Pulang"}
-                    </span>
+                    <span>Kirim Absen Kumpul</span>
                   </>
                 )}
               </button>
@@ -967,13 +930,13 @@ function AbsenContent() {
             <div className="flex items-center gap-1.5">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
-                  hasFaceEnrolled ? "bg-emerald-500" : "bg-amber-500"
+                  hasFaceEnrolled ? "bg-cyan-500" : "bg-amber-500"
                 }`}
               />
               <p
                 className={`text-sm font-bold ${
                   hasFaceEnrolled
-                    ? "text-emerald-700 dark:text-emerald-400"
+                    ? "text-cyan-700 dark:text-cyan-400"
                     : "text-amber-700 dark:text-amber-400"
                 }`}
               >

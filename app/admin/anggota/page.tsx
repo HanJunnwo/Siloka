@@ -318,7 +318,7 @@ export default function AdminAnggotaPage() {
                       <div
                         className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                           isPresentToday
-                            ? "border-2 border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                            ? "border-2 border-cyan-400 bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
                             : "border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-[#162032] dark:text-slate-300"
                         }`}
                       >
@@ -344,7 +344,7 @@ export default function AdminAnggotaPage() {
                       <span
                         className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                           m.face_enrolled_at
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                            ? "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300"
                             : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
                         }`}
                       >
@@ -369,7 +369,7 @@ export default function AdminAnggotaPage() {
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                           isPresentToday
-                            ? "text-emerald-600 dark:text-emerald-400"
+                            ? "text-cyan-600 dark:text-cyan-400"
                             : "text-slate-400 dark:text-slate-500"
                         }`}
                       >
@@ -409,7 +409,7 @@ export default function AdminAnggotaPage() {
                         className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
                           m.is_active
                             ? "border-rose-200 bg-rose-50/80 text-rose-600 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-                            : "border-emerald-200 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                            : "border-cyan-200 bg-cyan-50/80 text-cyan-700 hover:bg-cyan-100 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300"
                         }`}
                       >
                         {m.is_active ? (

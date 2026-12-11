@@ -125,7 +125,7 @@ function ProfileForm({
         <div
           className={`mb-4 flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
             feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+              ? "border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-900/60 dark:bg-cyan-950/40 dark:text-cyan-300"
               : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
           }`}
         >
@@ -438,7 +438,7 @@ export default function ProfilPage() {
         {!isAdmin && (
           <section className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Status Biometrik Wajah
@@ -492,7 +492,7 @@ export default function ProfilPage() {
 
               <div className="h-px bg-slate-200/80 dark:bg-slate-800" />
 
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-cyan-700 dark:text-cyan-400">
                 <Check className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {profile?.face_enrolled_at

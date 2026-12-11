@@ -3,19 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays,
-  Camera,
-  CheckCircle2,
+  ChevronRight,
   Clock,
-  Lock,
-  MapPin,
-  RefreshCw,
   ScanFace,
-  Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
-import { GeofenceMiniMap } from "@/components/GeofenceMiniMap";
 import { useGeofence } from "@/hooks/useGeofence";
 import { formatDateID, formatDistance, formatTimeWIB, getJakartaDateString } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/client";
@@ -227,13 +220,7 @@ export default function DashboardPage() {
     return null;
   }, [settings, activeTodayActivity]);
 
-  const {
-    coords,
-    status: geoStatus,
-    distanceMeters,
-    isWithinRadius,
-    refreshLocation,
-  } = useGeofence(activeMapTarget);
+  const { coords, distanceMeters } = useGeofence(activeMapTarget);
 
   const hasFaceEnrolled = Boolean(
     profile?.face_descriptor && profile.face_descriptor.length > 0
@@ -325,15 +312,15 @@ export default function DashboardPage() {
 
               <Link
                 href="/admin/agenda"
-                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-emerald-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-cyan-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
               >
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Acara Hari Ini
                 </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1.5 text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
                   {adminStats ? adminStats.todayActivitiesCount : "..."}
                 </p>
-                <span className="mt-2.5 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
                   Jadwal Aktif
                 </span>
               </Link>
@@ -370,15 +357,15 @@ export default function DashboardPage() {
 
               <Link
                 href="/admin/anggota"
-                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-emerald-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+                className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:border-cyan-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
               >
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Wajah Terdaftar
                 </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1.5 text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
                   {adminStats ? adminStats.enrolledFaces : "..."}
                 </p>
-                <span className="mt-2.5 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <span className="mt-2.5 inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
                   Biometrik Aktif →
                 </span>
               </Link>
@@ -444,7 +431,7 @@ export default function DashboardPage() {
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                           att.status === "hadir"
-                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                            ? "bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
                             : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
                         }`}
                       >
@@ -457,258 +444,153 @@ export default function DashboardPage() {
             </section>
           </>
         ) : (
-          /* ================= USER (ANGGOTA) DASHBOARD (SIAPEL STYLE) ================= */
-          <>
-            {/* SIAPEL 2x2 Stat Grid */}
-            <section className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Tingkat Hadir
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-cyan-600 dark:text-cyan-400">
-                  {loadingData ? "..." : `${monthlyStats.rate}%`}
-                </p>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-cyan-500 dark:bg-cyan-400"
-                    style={{ width: `${monthlyStats.rate}%` }}
-                  />
-                </div>
-              </div>
+          /* ================= USER (ANGGOTA) BERANDA (Matches Reference Photo) ================= */
+          <div className="mx-auto max-w-2xl space-y-5">
+            {/* Hero Status Card */}
+            <section className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+              <div>
+                <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  {!hasFaceEnrolled
+                    ? "Daftarkan Wajah Terlebih Dahulu"
+                    : primaryToday
+                    ? "Kehadiran Hari Ini Tercatat"
+                    : activeTodayActivity
+                    ? "Sesi Presensi Siap Digunakan"
+                    : "Menunggu Jadwal Acara Admin"}
+                </h2>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Total Hadir
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {loadingData ? "..." : monthlyStats.total}{" "}
-                  <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                    Acara
-                  </span>
-                </p>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                  {monthlyStats.denominator === 0 ? "Belum ada acara" : "Presensi tercatat"}
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {!hasFaceEnrolled
+                    ? "Lengkapi nomor WhatsApp dan daftarkan wajah sekali saja sebelum absen."
+                    : activeTodayActivity
+                    ? `Verifikasi wajah & GPS untuk ${activeTodayActivity.title} di ${activeMapTarget?.location_name || "lokasi acara"}.`
+                    : "Absen kumpul dibuka setelah Admin menambahkan acara dan titik lokasi untuk hari ini."}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Tidak Hadir
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-rose-600 dark:text-rose-400">
-                  {loadingData ? "..." : monthlyStats.absent}{" "}
-                  <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                    Acara
-                  </span>
-                </p>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                  Tanpa presensi
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Total Acara
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-white">
-                  {loadingData ? "..." : monthEventsCount}{" "}
-                  <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                    Acara
-                  </span>
-                </p>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                  Jadwal bulan ini
-                </p>
-              </div>
-            </section>
-
-            {/* Today's Check-in / Check-out Quick Status */}
-            <section className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800/90 dark:bg-[#0f1724]">
-              <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-[#0b121e]">
-                <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Absen Masuk Hari Ini
-                </p>
-                <p className="mt-1 font-mono text-base font-extrabold text-slate-900 dark:text-white">
-                  {loadingData
-                    ? "..."
-                    : primaryToday?.check_in_at
-                    ? formatTimeWIB(primaryToday.check_in_at)
-                    : "--:-- WIB"}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-[#0b121e]">
-                <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                  Absen Pulang Hari Ini
-                </p>
-                <p className="mt-1 font-mono text-base font-extrabold text-slate-900 dark:text-white">
-                  {loadingData
-                    ? "..."
-                    : primaryToday?.check_out_at
-                    ? formatTimeWIB(primaryToday.check_out_at)
-                    : "--:-- WIB"}
-                </p>
-              </div>
-            </section>
-
-            {/* Face Enrollment Alert */}
-            {profile && !hasFaceEnrolled && (
-              <section className="flex flex-col gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
-                    <ScanFace className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-amber-200">
-                      Daftarkan Wajah Anda Terlebih Dahulu
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-600 dark:text-amber-200/80">
-                      Cukup 1 kali pendaftaran wajah agar absen kamera otomatis mengenali Anda.
-                    </p>
-                  </div>
-                </div>
+              <div>
                 <Link
-                  href="/absen?mode=daftar-wajah"
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
+                  href={!hasFaceEnrolled ? "/absen?mode=daftar-wajah" : "/absen"}
+                  className="inline-flex h-11.5 items-center justify-center gap-2 rounded-2xl bg-cyan-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-cyan-500 active:scale-[0.98]"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Daftar Wajah</span>
+                  <ScanFace className="h-4.5 w-4.5" />
+                  <span>
+                    {!hasFaceEnrolled
+                      ? "Daftar Wajah Sekarang"
+                      : primaryToday
+                      ? "Lihat Status Absen"
+                      : "Absen Sekarang"}
+                  </span>
                 </Link>
-              </section>
-            )}
+              </div>
 
-            {/* SIAPEL Mini Map Card (Always displayed using today's event OR default Sekretariat location) */}
-            {activeMapTarget && (
-              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
-                    <MapPin className="h-4.5 w-4.5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400">
-                      {activeTodayActivity
-                        ? `Acara Hari Ini: ${activeTodayActivity.title}`
-                        : "Lokasi Absen Utama (Menunggu Jadwal Acara)"}
-                    </p>
-                    <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                      {activeMapTarget.location_name}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      {coords
-                        ? `${formatDistance(distanceMeters)} dari titik lokasi${
-                            typeof coords.accuracy === "number" &&
-                            Number.isFinite(coords.accuracy)
-                              ? ` · akurasi ±${Math.round(coords.accuracy)} m`
-                              : ""
-                          }`
-                        : "Mencari koordinat GPS..."}
-                    </p>
+              <div className="h-px bg-slate-100 dark:bg-slate-800" />
 
-                    <div className="mt-2">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                          !coords
-                            ? "border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                            : isWithinRadius
-                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                            : "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                        }`}
-                      >
-                        {!coords
-                          ? "Menunggu GPS"
-                          : isWithinRadius
-                          ? "Dalam radius lokasi"
-                          : "Di luar radius lokasi"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <GeofenceMiniMap
-                  targetLat={activeMapTarget.latitude}
-                  targetLng={activeMapTarget.longitude}
-                  radiusMeters={activeMapTarget.radius_meters}
-                  locationName={activeMapTarget.location_name}
-                  userLat={coords?.latitude ?? null}
-                  userLng={coords?.longitude ?? null}
-                  userAccuracy={coords?.accuracy ?? null}
-                  isWithinRadius={isWithinRadius}
-                  heightClass="h-52"
-                  hideControls
-                  onRefreshGPS={refreshLocation}
-                />
-
-                <button
-                  type="button"
-                  onClick={refreshLocation}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-[0.99] dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-200 dark:hover:bg-slate-800"
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Hadir:{" "}
+                  <strong className="font-bold text-slate-900 dark:text-white">
+                    {loadingData ? "..." : `${monthlyStats.rate}%`}
+                  </strong>{" "}
+                  · {loadingData ? "..." : `${monthlyStats.total} dari ${monthlyStats.denominator} Acara`}
+                </span>
+                <Link
+                  href="/riwayat"
+                  className="inline-flex items-center gap-0.5 font-bold text-cyan-600 hover:underline dark:text-cyan-400"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${geoStatus === "loading" ? "animate-spin" : ""}`} />
-                  <span>Perbarui Lokasi GPS</span>
-                </button>
+                  <span>Rincian Absen</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </section>
 
-                {activeTodayActivity ? (
-                  <Link
-                    href={`/absen?activity=${activeTodayActivity.id}`}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-cyan-300 active:scale-[0.99]"
-                  >
-                    <Camera className="h-4.5 w-4.5" />
-                    <span>
-                      {primaryToday && !primaryToday.check_out_at
-                        ? "Buka Kamera Absen Pulang"
-                        : "Buka Kamera Absen Masuk"}
-                    </span>
+            {/* Section Header */}
+            <div className="px-1">
+              <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                Informasi &amp; Jadwal Siloka
+              </p>
+            </div>
+
+            {/* Info Card 1: Proteksi Sistem / Biometrik & Lokasi */}
+            <section className="space-y-2.5 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+              <p className="text-[11px] font-bold tracking-wider text-cyan-600 uppercase dark:text-cyan-400">
+                Proteksi &amp; Lokasi
+              </p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Biometrik Wajah &amp; Radius {activeMapTarget?.radius_meters ?? 100}m
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Presensi memakai pencocokan wajah otomatis dan GPS{" "}
+                {coords
+                  ? `(posisi Anda saat ini ${formatDistance(distanceMeters)} dari titik lokasi).`
+                  : "untuk memastikan kehadiran di lokasi acara."}
+              </p>
+              <p className="pt-0.5 text-xs font-bold text-cyan-600 dark:text-cyan-400">
+                {!hasFaceEnrolled ? (
+                  <Link href="/absen?mode=daftar-wajah" className="text-amber-600 hover:underline dark:text-amber-400">
+                    Wajah Belum Terdaftar · Daftar Sekarang →
+                  </Link>
+                ) : !profile?.phone?.trim() ? (
+                  <Link href="/profil" className="text-amber-600 hover:underline dark:text-amber-400">
+                    Lengkapi Nomor WhatsApp Pengingat →
                   </Link>
                 ) : (
-                  <div className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-400">
-                    <Lock className="h-4 w-4" />
-                    <span>Tidak Ada Sesi Absensi Aktif</span>
-                  </div>
+                  "Aktif & Terintegrasi"
                 )}
-              </section>
-            )}
-          </>
-        )}
+              </p>
+            </section>
 
-        {/* Upcoming Activities (Both Admin & User) */}
-        {upcomingActivities.length > 0 && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-[#0f1724]">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <CalendarDays className="h-4 w-4 text-cyan-500" />
-              <span>Jadwal Acara Mendatang</span>
-            </h2>
-            <div className="space-y-2.5">
-              {upcomingActivities.map((act) => (
-                <div
-                  key={act.id}
-                  className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#0b121e]"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-cyan-600 dark:text-cyan-400">
-                      {formatDateID(act.activity_date)} · {act.start_time.slice(0, 5)}–{act.end_time.slice(0, 5)} WIB
-                    </p>
-                    <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
-                      {act.title}
-                    </p>
-                    {act.location_name && (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                        <MapPin className="h-3.5 w-3.5" />
-                        <span>{act.location_name}</span>
-                      </p>
-                    )}
-                  </div>
-                  {!isAdmin && act.activity_date === todayStr && (
+            {/* Info Card 2: Jadwal Acara Terdekat */}
+            <section className="space-y-2.5 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+              <p className="text-[11px] font-bold tracking-wider text-amber-600 uppercase dark:text-amber-400">
+                {upcomingActivities[0]?.activity_date === todayStr
+                  ? "Acara Hari Ini"
+                  : "Jadwal Acara Mendatang"}
+              </p>
+              {upcomingActivities.length > 0 ? (
+                <>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {upcomingActivities[0].title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {formatDateID(upcomingActivities[0].activity_date)} · Jam kumpul{" "}
+                    {upcomingActivities[0].start_time.slice(0, 5)} WIB di{" "}
+                    {upcomingActivities[0].location_name ||
+                      activeMapTarget?.location_name ||
+                      "Lokasi Acara"}
+                    .
+                  </p>
+                  <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                    <span className="font-bold text-amber-600 dark:text-amber-400">
+                      {formatDateID(upcomingActivities[0].activity_date)} ·{" "}
+                      {upcomingActivities[0].start_time.slice(0, 5)} WIB
+                    </span>
                     <Link
-                      href={`/absen?activity=${act.id}`}
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 text-xs font-bold text-slate-950 hover:bg-cyan-300"
+                      href="/agenda"
+                      className="font-bold text-cyan-600 hover:underline dark:text-cyan-400"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Absen</span>
+                      Lihat Agenda →
                     </Link>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Belum Ada Acara Terjadwal
+                  </h3>
+                  <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    Acara dan jam kumpul baru yang dibuat oleh Admin akan otomatis tampil di sini dan di halaman Agenda.
+                  </p>
+                  <Link
+                    href="/agenda"
+                    className="inline-block pt-0.5 text-xs font-bold text-cyan-600 hover:underline dark:text-cyan-400"
+                  >
+                    Buka Halaman Agenda →
+                  </Link>
+                </>
+              )}
+            </section>
+          </div>
         )}
       </div>
     </AppShell>

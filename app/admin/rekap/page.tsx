@@ -337,7 +337,7 @@ export default function AdminRekapPage() {
             Rekapitulasi Presensi
           </h1>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="h-2 w-2 rounded-full bg-cyan-400" />
             <span>{todayLabel || "--/--/----"}</span>
           </div>
         </div>
@@ -582,7 +582,7 @@ export default function AdminRekapPage() {
                           {act.description || act.category}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      <span className="shrink-0 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
                         {countHadir} Hadir
                       </span>
                     </div>
@@ -639,7 +639,7 @@ export default function AdminRekapPage() {
                           className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                             member.role === "admin"
                               ? "bg-indigo-500/20 text-indigo-600 dark:text-indigo-300"
-                              : "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                              : "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300"
                           }`}
                         >
                           {member.role === "admin" ? "Admin / Ketua" : "Tour Guide"}
@@ -680,11 +680,11 @@ export default function AdminRekapPage() {
                       {totalEvents} Acara
                     </p>
                   </div>
-                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2 py-2.5">
-                    <p className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                  <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-2 py-2.5">
+                    <p className="text-[10px] text-cyan-700 dark:text-cyan-300">
                       Hadir
                     </p>
-                    <p className="mt-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    <p className="mt-0.5 text-xs font-bold text-cyan-600 dark:text-cyan-400">
                       {hadir} Sesi
                     </p>
                   </div>
@@ -756,7 +756,7 @@ export default function AdminRekapPage() {
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
                           att.status === "hadir"
-                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                            ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"
                             : "bg-amber-500/15 text-amber-600 dark:text-amber-300"
                         }`}
                       >
@@ -791,39 +791,25 @@ export default function AdminRekapPage() {
 
                 <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-[#0b121e]">
                   <div>
-                    <span className="text-[11px] text-slate-400">Masuk</span>
+                    <span className="text-[11px] text-slate-400">Jam Kumpul</span>
                     <p className="font-semibold text-slate-900 dark:text-white">
                       {formatTimeWIB(att.check_in_at)}
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
-                      <MapPin className="h-3 w-3" /> {formatDistance(att.check_in_distance_m)}
-                      {att.check_in_face_similarity !== null && (
-                        <>
-                          <span>·</span>
-                          <ScanFace className="h-3 w-3" />{" "}
-                          {att.check_in_face_similarity.toFixed(0)}%
-                        </>
-                      )}
                     </p>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-slate-400">Pulang</span>
-                    <p className="font-semibold text-slate-900 dark:text-white">
-                      {att.check_out_at ? formatTimeWIB(att.check_out_at) : "Belum"}
+                    <span className="text-[11px] text-slate-400">Lokasi &amp; Wajah</span>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <MapPin className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />{" "}
+                      {formatDistance(att.check_in_distance_m)}
+                      {att.check_in_face_similarity !== null && (
+                        <>
+                          <span>·</span>
+                          <ScanFace className="h-3.5 w-3.5 text-cyan-500" />{" "}
+                          {att.check_in_face_similarity.toFixed(0)}%
+                        </>
+                      )}
                     </p>
-                    {att.check_out_at && (
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
-                        <MapPin className="h-3 w-3" /> {formatDistance(att.check_out_distance_m)}
-                        {att.check_out_face_similarity !== null && (
-                          <>
-                            <span>·</span>
-                            <ScanFace className="h-3 w-3" />{" "}
-                            {att.check_out_face_similarity.toFixed(0)}%
-                          </>
-                        )}
-                      </p>
-                    )}
                   </div>
                 </div>
               </div>
