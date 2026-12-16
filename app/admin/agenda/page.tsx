@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   CalendarDays,
-  Crosshair,
   Edit3,
   Loader2,
   MapPin,
@@ -13,7 +12,6 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
-import { GeofenceMiniMap } from "@/components/GeofenceMiniMap";
 import { formatDateID, getJakartaDateString } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -22,14 +20,6 @@ import type {
   ActivityStatus,
   GeofenceSettings,
 } from "@/lib/types";
-
-const CATEGORIES: ActivityCategory[] = [
-  "Pemanduan Wisata",
-  "Kunjungan Tamu",
-  "Rapat Dharma Wanita",
-  "Pelatihan",
-  "Lainnya",
-];
 
 const STATUS_LABELS: Record<ActivityStatus, string> = {
   scheduled: "Terjadwal",
@@ -46,7 +36,6 @@ export default function AdminAgendaPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [locating, setLocating] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -146,23 +135,6 @@ export default function AdminAgendaPage() {
     setModalOpen(true);
   };
 
-  const handleUseCurrentGPS = () => {
-    if (!("geolocation" in navigator)) return;
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setForm((f) => ({
-          ...f,
-          latitude: Number(pos.coords.latitude.toFixed(6)),
-          longitude: Number(pos.coords.longitude.toFixed(6)),
-        }));
-        setLocating(false);
-      },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -173,7 +145,7 @@ export default function AdminAgendaPage() {
       category: form.category,
       activity_date: form.activity_date,
       start_time: `${form.start_time}:00`,
-      end_time: `${form.end_time}:00`,
+      end_time: `${form.start_time}:00`,
       location_name: form.location_name.trim() || null,
       latitude: Number(form.latitude),
       longitude: Number(form.longitude),
@@ -282,7 +254,7 @@ export default function AdminAgendaPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Jam Presensi:</span>
                     <span className="font-mono font-bold text-cyan-700 dark:text-cyan-400">
-                      {act.start_time.slice(0, 5)} - {act.end_time.slice(0, 5)} WIB
+                      {act.start_time.slice(0, 5)} WIB
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -328,7 +300,7 @@ export default function AdminAgendaPage() {
           <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-[#0f1724]">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editingId ? "Edit Acara & Lokasi" : "Buat Acara & Lokasi Absen"}
+                {editingId ? "Edit Acara" : "Buat Acara"}
               </h3>
               <button
                 type="button"
@@ -354,53 +326,7 @@ export default function AdminAgendaPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Kategori
-                  </label>
-                  <select
-                    value={form.category}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        category: e.target.value as ActivityCategory,
-                      }))
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Status Acara
-                  </label>
-                  <select
-                    value={form.status}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        status: e.target.value as ActivityStatus,
-                      }))
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                  >
-                    {Object.entries(STATUS_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Tanggal
@@ -429,131 +355,21 @@ export default function AdminAgendaPage() {
                     className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Selesai
-                  </label>
-                  <input
-                    type="time"
-                    required
-                    value={form.end_time}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, end_time: e.target.value }))
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                  />
-                </div>
               </div>
 
-              {/* Per-Activity Geofence Location Picker */}
-              <div className="space-y-2.5 rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-cyan-300">
-                    <MapPin className="h-4 w-4" />
-                    <span>Titik Lokasi Absen Acara</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleUseCurrentGPS}
-                    disabled={locating}
-                    className="inline-flex items-center gap-1 rounded-lg bg-cyan-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-cyan-300"
-                  >
-                    {locating ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Crosshair className="h-3 w-3" />
-                    )}
-                    <span>Pakai GPS Saya</span>
-                  </button>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    Nama Tempat / Lokasi Acara
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.location_name}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, location_name: e.target.value }))
-                    }
-                    placeholder="Contoh: Museum Nasional / Balai Kota"
-                    className="h-10.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                  />
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-slate-500">
-                      Latitude
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      required
-                      value={form.latitude}
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          latitude: parseFloat(e.target.value) || 0,
-                        }))
-                      }
-                      className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2 font-mono text-[11px] dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-slate-500">
-                      Longitude
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      required
-                      value={form.longitude}
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          longitude: parseFloat(e.target.value) || 0,
-                        }))
-                      }
-                      className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2 font-mono text-[11px] dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-slate-500">
-                      Radius (m)
-                    </label>
-                    <input
-                      type="number"
-                      min={10}
-                      max={10000}
-                      required
-                      value={form.radius_meters}
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          radius_meters: Number(e.target.value) || 100,
-                        }))
-                      }
-                      className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2 text-center text-xs font-bold dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                    />
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Klik langsung pada peta untuk menentukan lokasi acara:
-                </p>
-                <GeofenceMiniMap
-                  targetLat={form.latitude}
-                  targetLng={form.longitude}
-                  radiusMeters={form.radius_meters}
-                  locationName={form.location_name || "Lokasi Acara"}
-                  heightClass="h-44"
-                  interactivePick
-                  onPickLocation={(lat, lng) =>
-                    setForm((f) => ({ ...f, latitude: lat, longitude: lng }))
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Nama Tempat / Lokasi Acara
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.location_name}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, location_name: e.target.value }))
                   }
+                  placeholder="Contoh: Museum Nasional / Balai Kota"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                 />
               </div>
 
