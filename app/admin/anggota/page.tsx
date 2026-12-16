@@ -50,7 +50,7 @@ export default function AdminAnggotaPage() {
       supabase
         .from("profiles")
         .select("*")
-        .order("role", { ascending: true })
+        .eq("role", "anggota")
         .order("full_name", { ascending: true }),
       supabase
         .from("attendances")
@@ -74,7 +74,7 @@ export default function AdminAnggotaPage() {
         supabase
           .from("profiles")
           .select("*")
-          .order("role", { ascending: true })
+          .eq("role", "anggota")
           .order("full_name", { ascending: true }),
         supabase
           .from("attendances")
@@ -110,11 +110,11 @@ export default function AdminAnggotaPage() {
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return members.filter((m) => {
+      if (m.role !== "anggota") return false;
       const isPresent = presentSet.has(m.id);
-      if (filter === "present" && (m.role === "admin" || !isPresent)) return false;
-      if (filter === "absent" && (m.role === "admin" || isPresent)) return false;
-      if (filter === "no_face" && (m.role === "admin" || m.face_enrolled_at))
-        return false;
+      if (filter === "present" && !isPresent) return false;
+      if (filter === "absent" && isPresent) return false;
+      if (filter === "no_face" && m.face_enrolled_at) return false;
       if (!q) return true;
       return (
         m.full_name.toLowerCase().includes(q) ||
@@ -256,11 +256,10 @@ export default function AdminAnggotaPage() {
               key={tabItem.id}
               type="button"
               onClick={() => setFilter(tabItem.id as typeof filter)}
-              className={`h-10 rounded-2xl border text-xs font-bold transition ${
-                filter === tabItem.id
-                  ? "border-cyan-500 bg-cyan-50/70 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0f1724] dark:text-slate-300"
-              }`}
+              className={`h-10 rounded-2xl border text-xs font-bold transition ${filter === tabItem.id
+                ? "border-cyan-500 bg-cyan-50/70 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0f1724] dark:text-slate-300"
+                }`}
             >
               {tabItem.label}
             </button>
@@ -282,11 +281,10 @@ export default function AdminAnggotaPage() {
           <button
             type="button"
             onClick={() => setFilter(filter === "no_face" ? "all" : "no_face")}
-            className={`h-10.5 shrink-0 rounded-2xl px-3.5 text-xs font-bold transition ${
-              filter === "no_face"
-                ? "bg-amber-500 text-slate-950"
-                : "bg-cyan-600 text-white hover:bg-cyan-500"
-            }`}
+            className={`h-10.5 shrink-0 rounded-2xl px-3.5 text-xs font-bold transition ${filter === "no_face"
+              ? "bg-amber-500 text-slate-950"
+              : "bg-cyan-600 text-white hover:bg-cyan-500"
+              }`}
           >
             {filter === "no_face" ? "Reset Filter" : "Cek Wajah"}
           </button>
@@ -316,11 +314,10 @@ export default function AdminAnggotaPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                          isPresentToday
-                            ? "border-2 border-cyan-400 bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
-                            : "border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-[#162032] dark:text-slate-300"
-                        }`}
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${isPresentToday
+                          ? "border-2 border-cyan-400 bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
+                          : "border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-[#162032] dark:text-slate-300"
+                          }`}
                       >
                         {m.full_name.slice(0, 1).toUpperCase()}
                       </div>
@@ -329,8 +326,8 @@ export default function AdminAnggotaPage() {
                         <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
                           {m.full_name}
                         </h2>
-                        <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          {m.guide_code ? `Kode: ${m.guide_code}` : m.email}
+                        <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          {m.email}
                         </p>
                       </div>
                     </div>
@@ -342,11 +339,10 @@ export default function AdminAnggotaPage() {
                       </span>
                     ) : (
                       <span
-                        className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                          m.face_enrolled_at
-                            ? "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300"
-                            : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
-                        }`}
+                        className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${m.face_enrolled_at
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                          }`}
                       >
                         {m.face_enrolled_at ? "Biometrik Aktif" : "Belum Biometrik"}
                       </span>
@@ -354,8 +350,7 @@ export default function AdminAnggotaPage() {
                   </div>
 
                   <p className="mt-2.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                    {m.specialization || m.email}
-                    {m.phone ? ` · ${m.phone}` : ""}
+                    {m.phone ? `WhatsApp: ${m.phone}` : "No. WhatsApp belum diisi"}
                   </p>
 
                   {/* Action Strip matching Screenshot 4 */}
@@ -367,11 +362,10 @@ export default function AdminAnggotaPage() {
                       </span>
                     ) : (
                       <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-bold ${
-                          isPresentToday
-                            ? "text-cyan-600 dark:text-cyan-400"
-                            : "text-slate-400 dark:text-slate-500"
-                        }`}
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold ${isPresentToday
+                          ? "text-cyan-600 dark:text-cyan-400"
+                          : "text-slate-400 dark:text-slate-500"
+                          }`}
                       >
                         {isPresentToday ? (
                           <CheckCircle2 className="h-3.5 w-3.5" />
@@ -406,11 +400,10 @@ export default function AdminAnggotaPage() {
                       <button
                         type="button"
                         onClick={() => handleToggleActive(m)}
-                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
-                          m.is_active
-                            ? "border-rose-200 bg-rose-50/80 text-rose-600 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-                            : "border-cyan-200 bg-cyan-50/80 text-cyan-700 hover:bg-cyan-100 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300"
-                        }`}
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${m.is_active
+                          ? "border-rose-200 bg-rose-50/80 text-rose-600 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                          : "border-cyan-200 bg-cyan-50/80 text-cyan-700 hover:bg-cyan-100 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300"
+                          }`}
                       >
                         {m.is_active ? (
                           <>
