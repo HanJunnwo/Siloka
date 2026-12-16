@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  BellRing,
   CalendarDays,
+  CheckCircle2,
   Edit3,
   Loader2,
   MapPin,
@@ -36,6 +38,11 @@ export default function AdminAgendaPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [remindingId, setRemindingId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const [form, setForm] = useState({
     title: "",
@@ -176,6 +183,53 @@ export default function AdminAgendaPage() {
     await loadActivities();
   };
 
+  const handleSendReminder = async (act: Activity) => {
+    setNotice(null);
+    setRemindingId(act.id);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.functions.invoke(
+        "send-agenda-reminders",
+        {
+          body: { activityId: act.id },
+        }
+      );
+
+      if (error) {
+        setNotice({
+          type: "error",
+          text:
+            error.message ||
+            "Gagal mengirim pengingat email. Pastikan Edge Function & RESEND_API_KEY sudah aktif.",
+        });
+        return;
+      }
+
+      if (data && data.ok === false) {
+        setNotice({
+          type: "error",
+          text: data.error || "Gagal mengirim pengingat email.",
+        });
+        return;
+      }
+
+      setNotice({
+        type: "success",
+        text:
+          data?.message ||
+          `Pengingat email untuk "${act.title}" berhasil dikirim ke seluruh anggota.`,
+      });
+      await loadActivities();
+    } catch {
+      setNotice({
+        type: "error",
+        text: "Terjadi kesalahan jaringan saat mengirim pengingat email.",
+      });
+    } finally {
+      setRemindingId(null);
+    }
+  };
+
   return (
     <AppShell requireAdmin mobileTitle="Jadwal & Acara">
       <div className="mx-auto max-w-2xl space-y-4">
@@ -198,6 +252,18 @@ export default function AdminAgendaPage() {
             <span>Tambah Acara</span>
           </button>
         </div>
+
+        {notice && (
+          <div
+            className={`rounded-2xl border px-4 py-3 text-xs font-medium ${
+              notice.type === "success"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300"
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-12">
@@ -267,10 +333,36 @@ export default function AdminAgendaPage() {
                       </span>
                     </span>
                   </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400">Pengingat H-1:</span>
+                    {act.reminder_h1_sent_at ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Terkirim ke Email</span>
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-slate-600 dark:text-slate-300">
+                        Otomatis H-1 (08:00 WIB)
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                {/* Bottom 2 Equal Action Buttons matching Screenshot 3 */}
-                <div className="grid grid-cols-2 gap-2.5">
+                {/* Bottom Action Buttons */}
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    disabled={remindingId === act.id}
+                    onClick={() => handleSendReminder(act)}
+                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/70 text-xs font-bold text-cyan-700 transition hover:bg-cyan-100 disabled:opacity-60 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300 dark:hover:bg-cyan-500/20"
+                  >
+                    {remindingId === act.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <BellRing className="h-3.5 w-3.5" />
+                    )}
+                    <span>Ingatkan</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => openEdit(act)}
