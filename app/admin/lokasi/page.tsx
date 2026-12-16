@@ -242,32 +242,6 @@ export default function AdminLokasiPage() {
             <div className="space-y-3">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nama Titik Lokasi
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.location_name}
-                  onChange={(e) => setForm((f) => ({ ...f, location_name: e.target.value }))}
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Alamat Lengkap
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.address}
-                  onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Latitude Lokasi
                 </label>
                 <input

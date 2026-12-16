@@ -65,11 +65,13 @@ export default function AdminAgendaPage() {
 
   const loadActivities = useCallback(async () => {
     const supabase = createClient();
+    const today = getJakartaDateString();
     const [actRes, geoRes] = await Promise.all([
       supabase
         .from("activities")
         .select("*")
-        .order("activity_date", { ascending: false })
+        .gte("activity_date", today)
+        .order("activity_date", { ascending: true })
         .order("start_time", { ascending: true }),
       supabase.from("geofence_settings").select("*").eq("id", 1).maybeSingle(),
     ]);
@@ -83,11 +85,13 @@ export default function AdminAgendaPage() {
     let active = true;
     async function init() {
       const supabase = createClient();
+      const today = getJakartaDateString();
       const [actRes, geoRes] = await Promise.all([
         supabase
           .from("activities")
           .select("*")
-          .order("activity_date", { ascending: false })
+          .gte("activity_date", today)
+          .order("activity_date", { ascending: true })
           .order("start_time", { ascending: true }),
         supabase.from("geofence_settings").select("*").eq("id", 1).maybeSingle(),
       ]);

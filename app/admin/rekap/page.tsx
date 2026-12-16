@@ -228,9 +228,8 @@ export default function AdminRekapPage() {
   const openPhotoModal = async (att: Attendance) => {
     setPhotoModal({
       title: att.profiles?.full_name || "Anggota",
-      subtitle: `${formatDateID(att.attendance_date)} · ${
-        att.activities?.title || "Presensi Harian"
-      }`,
+      subtitle: `${formatDateID(att.attendance_date)} · ${att.activities?.title || "Presensi Harian"
+        }`,
       inUrl: null,
       outUrl: null,
       loading: true,
@@ -240,24 +239,24 @@ export default function AdminRekapPage() {
     const [inRes, outRes] = await Promise.all([
       att.check_in_photo_path
         ? supabase.storage
-            .from("attendance-photos")
-            .createSignedUrl(att.check_in_photo_path, 300)
+          .from("attendance-photos")
+          .createSignedUrl(att.check_in_photo_path, 300)
         : Promise.resolve({ data: null }),
       att.check_out_photo_path
         ? supabase.storage
-            .from("attendance-photos")
-            .createSignedUrl(att.check_out_photo_path, 300)
+          .from("attendance-photos")
+          .createSignedUrl(att.check_out_photo_path, 300)
         : Promise.resolve({ data: null }),
     ]);
 
     setPhotoModal((prev) =>
       prev
         ? {
-            ...prev,
-            inUrl: inRes.data?.signedUrl ?? null,
-            outUrl: outRes.data?.signedUrl ?? null,
-            loading: false,
-          }
+          ...prev,
+          inUrl: inRes.data?.signedUrl ?? null,
+          outUrl: outRes.data?.signedUrl ?? null,
+          loading: false,
+        }
         : null
     );
   };
@@ -375,11 +374,10 @@ export default function AdminRekapPage() {
                   setActivityFilter("all");
                   setMemberFilter("all");
                 }}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                  viewMode === "acara"
-                    ? "bg-cyan-600 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                }`}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${viewMode === "acara"
+                  ? "bg-cyan-600 text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`}
               >
                 Per Acara
               </button>
@@ -389,22 +387,20 @@ export default function AdminRekapPage() {
                   setViewMode("akumulasi");
                   setMemberFilter("all");
                 }}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                  viewMode === "akumulasi"
-                    ? "bg-cyan-600 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                }`}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${viewMode === "akumulasi"
+                  ? "bg-cyan-600 text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`}
               >
                 Akumulasi
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("detail")}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                  viewMode === "detail"
-                    ? "bg-cyan-600 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                }`}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${viewMode === "detail"
+                  ? "bg-cyan-600 text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`}
               >
                 Log Detail
               </button>
@@ -442,11 +438,10 @@ export default function AdminRekapPage() {
                 key={item.id}
                 type="button"
                 onClick={() => applyQuickRange(item.id as "7" | "30" | "60" | "month")}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                  quickRange === item.id
-                    ? "bg-cyan-400 text-slate-950"
-                    : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-300"
-                }`}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${quickRange === item.id
+                  ? "bg-cyan-400 text-slate-950"
+                  : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-300"
+                  }`}
               >
                 {item.label}
               </button>
@@ -636,11 +631,10 @@ export default function AdminRekapPage() {
                       </h2>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                            member.role === "admin"
-                              ? "bg-indigo-500/20 text-indigo-600 dark:text-indigo-300"
-                              : "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300"
-                          }`}
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${member.role === "admin"
+                            ? "bg-indigo-500/20 text-indigo-600 dark:text-indigo-300"
+                            : "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300"
+                            }`}
                         >
                           {member.role === "admin" ? "Admin / Ketua" : "Tour Guide"}
                         </span>
@@ -653,13 +647,12 @@ export default function AdminRekapPage() {
 
                   <div className="text-right">
                     <p
-                      className={`text-base font-extrabold ${
-                        pct >= 75
-                          ? "text-cyan-600 dark:text-cyan-400"
-                          : pct > 0
+                      className={`text-base font-extrabold ${pct >= 75
+                        ? "text-cyan-600 dark:text-cyan-400"
+                        : pct > 0
                           ? "text-amber-500"
                           : "text-rose-500"
-                      }`}
+                        }`}
                     >
                       {pct}%
                     </p>
@@ -754,11 +747,10 @@ export default function AdminRekapPage() {
                         {att.profiles?.guide_code || "-"}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
-                          att.status === "hadir"
-                            ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"
-                            : "bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                        }`}
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${att.status === "hadir"
+                          ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"
+                          : "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                          }`}
                       >
                         {att.status}
                       </span>
