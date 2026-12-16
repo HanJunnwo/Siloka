@@ -12,6 +12,7 @@ function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const oauthError = searchParams.get("error");
+  const resetSuccess = searchParams.get("reset") === "success";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,6 +65,12 @@ function LoginFormContent() {
           Presensi Tour Guide Dharma Wanita
         </p>
       </div>
+
+      {resetSuccess && (
+        <div className="mb-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru Anda.
+        </div>
+      )}
 
       {error && (
         <div className="mb-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-600 dark:text-rose-300">
@@ -135,6 +142,18 @@ function LoginFormContent() {
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
+          </div>
+          <div className="mt-2 flex justify-end">
+            <Link
+              href={
+                email.trim()
+                  ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+                  : "/forgot-password"
+              }
+              className="text-xs font-semibold text-cyan-600 hover:underline dark:text-cyan-400"
+            >
+              Lupa kata sandi?
+            </Link>
           </div>
         </div>
 
