@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
-  BellRing,
   CalendarDays,
   CheckCircle2,
   Edit3,
@@ -38,7 +37,6 @@ export default function AdminAgendaPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [remindingId, setRemindingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{
     type: "success" | "error";
     text: string;
@@ -145,6 +143,7 @@ export default function AdminAgendaPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setNotice(null);
     const supabase = createClient();
 
     const payload = {
@@ -152,7 +151,7 @@ export default function AdminAgendaPage() {
       category: form.category,
       activity_date: form.activity_date,
       start_time: `${form.start_time}:00`,
-      end_time: `${form.start_time}:00`,
+      end_time: `${form.end_time}:00`,
       location_name: form.location_name.trim() || null,
       latitude: Number(form.latitude),
       longitude: Number(form.longitude),
@@ -162,13 +161,54 @@ export default function AdminAgendaPage() {
       status: form.status,
     };
 
+    let savedId: number | null = editingId;
     if (editingId) {
       await supabase.from("activities").update(payload).eq("id", editingId);
     } else {
-      await supabase.from("activities").insert({
-        ...payload,
-        created_by: user?.id ?? null,
-      });
+      const { data: inserted } = await supabase
+        .from("activities")
+        .insert({
+          ...payload,
+          created_by: user?.id ?? null,
+        })
+        .select("id")
+        .single();
+      savedId = (inserted as { id: number } | null)?.id ?? null;
+    }
+
+    // If the event is scheduled for tomorrow (H-1 is today), trigger automatic reminder immediately
+    // in case it was created after the daily 08:00 WIB cron run.
+    const tomorrowDate = getJakartaDateString(new Date(Date.now() + 86400000));
+    if (savedId && form.activity_date === tomorrowDate && form.status !== "cancelled") {
+      try {
+        const { data: remData, error: remErr } = await supabase.functions.invoke(
+          "send-agenda-reminders",
+          { body: { activityId: savedId } }
+        );
+        if (remErr) {
+          let detail = remErr.message;
+          const ctx = (remErr as { context?: unknown }).context;
+          if (ctx instanceof Response) {
+            try {
+              const errJson = (await ctx.json()) as { error?: string };
+              if (errJson?.error) detail = errJson.error;
+            } catch {
+              // ignore
+            }
+          }
+          setNotice({
+            type: "error",
+            text: `Acara disimpan, namun pengingat otomatis H-1 belum terkirim: ${detail}`,
+          });
+        } else if (remData?.ok) {
+          setNotice({
+            type: "success",
+            text: remData.message || "Acara disimpan & pengingat H-1 terkirim otomatis.",
+          });
+        }
+      } catch {
+        // Daily cron will still attempt if network failed
+      }
     }
 
     setSaving(false);
@@ -181,53 +221,6 @@ export default function AdminAgendaPage() {
     const supabase = createClient();
     await supabase.from("activities").delete().eq("id", act.id);
     await loadActivities();
-  };
-
-  const handleSendReminder = async (act: Activity) => {
-    setNotice(null);
-    setRemindingId(act.id);
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase.functions.invoke(
-        "send-agenda-reminders",
-        {
-          body: { activityId: act.id },
-        }
-      );
-
-      if (error) {
-        setNotice({
-          type: "error",
-          text:
-            error.message ||
-            "Gagal mengirim pengingat email. Pastikan Edge Function & RESEND_API_KEY sudah aktif.",
-        });
-        return;
-      }
-
-      if (data && data.ok === false) {
-        setNotice({
-          type: "error",
-          text: data.error || "Gagal mengirim pengingat email.",
-        });
-        return;
-      }
-
-      setNotice({
-        type: "success",
-        text:
-          data?.message ||
-          `Pengingat email untuk "${act.title}" berhasil dikirim ke seluruh anggota.`,
-      });
-      await loadActivities();
-    } catch {
-      setNotice({
-        type: "error",
-        text: "Terjadi kesalahan jaringan saat mengirim pengingat email.",
-      });
-    } finally {
-      setRemindingId(null);
-    }
   };
 
   return (
@@ -320,7 +313,9 @@ export default function AdminAgendaPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Jam Presensi:</span>
                     <span className="font-mono font-bold text-cyan-700 dark:text-cyan-400">
-                      {act.start_time.slice(0, 5)} WIB
+                      {act.end_time && act.end_time > act.start_time
+                        ? `${act.start_time.slice(0, 5)} – ${act.end_time.slice(0, 5)} WIB`
+                        : `${act.start_time.slice(0, 5)} WIB`}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -338,7 +333,7 @@ export default function AdminAgendaPage() {
                     {act.reminder_h1_sent_at ? (
                       <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Terkirim ke Email</span>
+                        <span>Terkirim Otomatis</span>
                       </span>
                     ) : (
                       <span className="font-semibold text-slate-600 dark:text-slate-300">
@@ -349,20 +344,7 @@ export default function AdminAgendaPage() {
                 </div>
 
                 {/* Bottom Action Buttons */}
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    disabled={remindingId === act.id}
-                    onClick={() => handleSendReminder(act)}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/70 text-xs font-bold text-cyan-700 transition hover:bg-cyan-100 disabled:opacity-60 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300 dark:hover:bg-cyan-500/20"
-                  >
-                    {remindingId === act.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <BellRing className="h-3.5 w-3.5" />
-                    )}
-                    <span>Ingatkan</span>
-                  </button>
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => openEdit(act)}
@@ -418,24 +400,25 @@ export default function AdminAgendaPage() {
                 />
               </div>
 
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Tanggal Acara
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={form.activity_date}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, activity_date: e.target.value }))
+                  }
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Tanggal
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={form.activity_date}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, activity_date: e.target.value }))
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Mulai
+                    Absen Dari Pukul
                   </label>
                   <input
                     type="time"
@@ -443,6 +426,20 @@ export default function AdminAgendaPage() {
                     value={form.start_time}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, start_time: e.target.value }))
+                    }
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Sampai Pukul
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={form.end_time}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, end_time: e.target.value }))
                     }
                     className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                   />

@@ -8,6 +8,7 @@ import {
   Camera,
   CheckCircle2,
   ChevronLeft,
+  Clock,
   Loader2,
   Lock,
   MapPin,
@@ -131,6 +132,29 @@ function AbsenContent() {
     () => todayActivities.find((a) => a.id === selectedActivityId) ?? null,
     [todayActivities, selectedActivityId]
   );
+
+  const timeWindowStatus = useMemo(() => {
+    if (!selectedActivity || clockParts.hm === "--.--") {
+      return { state: "open" as const, label: "" };
+    }
+    const nowHmSec = `${clockParts.hm.replace(".", ":")}:${clockParts.sec}`;
+    const start = selectedActivity.start_time.slice(0, 8);
+    const end = selectedActivity.end_time?.slice(0, 8);
+
+    if (nowHmSec < start) {
+      return {
+        state: "before" as const,
+        label: `Presensi Belum Dibuka (Mulai ${selectedActivity.start_time.slice(0, 5)} WIB)`,
+      };
+    }
+    if (end && end > start && nowHmSec > end) {
+      return {
+        state: "after" as const,
+        label: `Batas Presensi Berakhir (${selectedActivity.end_time.slice(0, 5)} WIB)`,
+      };
+    }
+    return { state: "open" as const, label: "" };
+  }, [selectedActivity, clockParts]);
 
   const activeTarget = useMemo<GeofenceTarget & { location_name: string }>(() => {
     if (
@@ -688,6 +712,11 @@ function AbsenContent() {
             <p className="mt-1 text-xs text-cyan-700 dark:text-cyan-300">
               Jam Kumpul: <strong>{formatTimeWIB(activeAttendance?.check_in_at)}</strong>
             </p>
+          </div>
+        ) : timeWindowStatus.state !== "open" ? (
+          <div className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 text-xs font-bold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+            <Clock className="h-4 w-4 shrink-0" />
+            <span>{timeWindowStatus.label}</span>
           </div>
         ) : activeTarget.require_geofence && (!coords || !isWithinRadius) ? (
           /* Crimson Pill Button matching Screenshot 2 */

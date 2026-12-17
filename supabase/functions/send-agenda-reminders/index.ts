@@ -1,10 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-cron-secret",
+    "authorization, x-client-info, apikey, content-type, x-cron-secret, x-pg-cron",
 };
 
 interface ActivityRow {
@@ -13,6 +14,7 @@ interface ActivityRow {
   description: string | null;
   activity_date: string;
   start_time: string;
+  end_time: string | null;
   location_name: string | null;
   status: string;
   reminder_h1_sent_at: string | null;
@@ -21,6 +23,7 @@ interface ActivityRow {
 interface MemberRow {
   email: string;
   full_name: string;
+  phone: string | null;
 }
 
 function getJakartaTomorrowDateString(): string {
@@ -47,12 +50,77 @@ function formatDateIndonesian(dateStr: string): string {
   }).format(dt);
 }
 
+function formatTimeRange(act: ActivityRow): string {
+  const start = act.start_time.slice(0, 5);
+  if (act.end_time && act.end_time > act.start_time) {
+    return `${start} - ${act.end_time.slice(0, 5)} WIB`;
+  }
+  return `${start} WIB`;
+}
+
+function normalizePhoneWA(phone: string | null): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 9) return null;
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  if (digits.startsWith("62")) return digits;
+  return `62${digits}`;
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function buildReminderHtml(act: ActivityRow, memberName: string): string {
+  const formattedDate = formatDateIndonesian(act.activity_date);
+  const timeLabel = formatTimeRange(act);
+  const locationLabel = act.location_name || "Lokasi Dharma Wanita";
+
+  return `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc; color: #0f172a;">
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px;">
+        <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; color: #0891b2; text-transform: uppercase; letter-spacing: 0.05em;">
+          Pengingat Agenda Dharma Wanita (H-1)
+        </p>
+        <h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">
+          ${escapeHtml(act.title)}
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: #334155;">
+          Halo <strong>${escapeHtml(memberName)}</strong>,<br/>
+          Admin Siloka mengingatkan bahwa besok terdapat agenda kegiatan yang perlu dihadiri:
+        </p>
+        <div style="background: #f1f5f9; border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.7; color: #1e293b;">
+          <div><strong>Tanggal:</strong> ${escapeHtml(formattedDate)}</div>
+          <div><strong>Jam Presensi:</strong> ${escapeHtml(timeLabel)}</div>
+          <div><strong>Lokasi:</strong> ${escapeHtml(locationLabel)}</div>
+          ${
+            act.description
+              ? `<div><strong>Catatan:</strong> ${escapeHtml(act.description)}</div>`
+              : ""
+          }
+        </div>
+        <p style="margin: 18px 0 0; font-size: 12px; color: #64748b;">
+          Jangan lupa melakukan presensi melalui aplikasi <strong>SILOKA</strong> sesuai jam yang ditentukan.
+        </p>
+      </div>
+      <p style="margin: 12px 0 0; text-align: center; font-size: 11px; color: #94a3b8;">
+        Pesan otomatis dari Admin Siloka · Dharma Wanita
+      </p>
+    </div>
+  `;
+}
+
+function buildWhatsAppMessage(act: ActivityRow, memberName: string): string {
+  const formattedDate = formatDateIndonesian(act.activity_date);
+  const timeLabel = formatTimeRange(act);
+  const locationLabel = act.location_name || "Lokasi Dharma Wanita";
+  const noteLine = act.description ? `\nCatatan: ${act.description}` : "";
+
+  return `*PENGINGAT AGENDA DHARMA WANITA (H-1)*\n\nHalo *${memberName}*,\nBesok terdapat agenda kegiatan:\n\n*${act.title}*\nTanggal: ${formattedDate}\nJam Presensi: ${timeLabel}\nLokasi: ${locationLabel}${noteLine}\n\nJangan lupa melakukan presensi melalui aplikasi *SILOKA*.`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -64,10 +132,17 @@ Deno.serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const cronSecret = Deno.env.get("REMINDER_CRON_SECRET") ?? "";
-    const resendApiKey = Deno.env.get("RESEND_API_KEY") ?? "";
-    const fromEmail =
-      Deno.env.get("RESEND_FROM_EMAIL") ??
-      "Admin Siloka Dharma Wanita <onboarding@resend.dev>";
+
+    // Gmail SMTP secrets
+    const smtpHost = Deno.env.get("SMTP_HOST") ?? "smtp.gmail.com";
+    const smtpPort = Number(Deno.env.get("SMTP_PORT") ?? "465");
+    const smtpUser = Deno.env.get("SMTP_USER") ?? "";
+    const smtpPass = Deno.env.get("SMTP_PASS") ?? "";
+    const smtpFromName =
+      Deno.env.get("SMTP_FROM_NAME") ?? "Admin Siloka Dharma Wanita";
+
+    // Optional WhatsApp Gateway (Fonnte) secret
+    const fonnteToken = Deno.env.get("FONNTE_TOKEN") ?? "";
 
     if (!supabaseUrl || !serviceRoleKey) {
       return new Response(
@@ -81,7 +156,6 @@ Deno.serve(async (req: Request) => {
 
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
-    // Authorize either via x-cron-secret (for pg_cron) or Admin JWT (for manual trigger)
     const reqCronSecret = req.headers.get("x-cron-secret") ?? "";
     const reqPgCron = req.headers.get("x-pg-cron") ?? "";
     const authHeader = req.headers.get("authorization") ?? "";
@@ -120,12 +194,15 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (!resendApiKey) {
+    const hasEmail = Boolean(smtpUser && smtpPass);
+    const hasWhatsApp = Boolean(fonnteToken);
+
+    if (!hasEmail && !hasWhatsApp) {
       return new Response(
         JSON.stringify({
           ok: false,
           error:
-            "RESEND_API_KEY belum diatur di Supabase Edge Function Secrets.",
+            "SMTP_USER / SMTP_PASS (Gmail) atau FONNTE_TOKEN (WhatsApp) belum diatur di Supabase Edge Function Secrets.",
         }),
         {
           status: 400,
@@ -149,7 +226,7 @@ Deno.serve(async (req: Request) => {
     let actQuery = supabaseAdmin
       .from("activities")
       .select(
-        "id, title, description, activity_date, start_time, location_name, status, reminder_h1_sent_at"
+        "id, title, description, activity_date, start_time, end_time, location_name, status, reminder_h1_sent_at"
       )
       .neq("status", "cancelled");
 
@@ -171,6 +248,7 @@ Deno.serve(async (req: Request) => {
           ok: true,
           sentEvents: 0,
           sentEmails: 0,
+          sentWhatsApp: 0,
           message: `Tidak ada agenda untuk besok (${tomorrowDate}) yang perlu dikirim pengingat.`,
         }),
         {
@@ -182,23 +260,21 @@ Deno.serve(async (req: Request) => {
 
     const { data: members, error: memErr } = await supabaseAdmin
       .from("profiles")
-      .select("email, full_name")
+      .select("email, full_name, phone")
       .eq("role", "anggota")
       .eq("is_active", true);
 
     if (memErr) throw memErr;
 
-    const validMembers = ((members as MemberRow[] | null) ?? []).filter(
-      (m) => m.email && m.email.includes("@")
-    );
-
-    if (validMembers.length === 0) {
+    const activeMembers = (members as MemberRow[] | null) ?? [];
+    if (activeMembers.length === 0) {
       return new Response(
         JSON.stringify({
           ok: true,
           sentEvents: 0,
           sentEmails: 0,
-          message: "Tidak ada anggota aktif dengan alamat email.",
+          sentWhatsApp: 0,
+          message: "Tidak ada anggota aktif untuk dikirimi pengingat.",
         }),
         {
           status: 200,
@@ -207,69 +283,58 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const transporter = hasEmail
+      ? nodemailer.createTransport({
+          host: smtpHost,
+          port: smtpPort,
+          secure: smtpPort === 465,
+          auth: {
+            user: smtpUser,
+            pass: smtpPass,
+          },
+        })
+      : null;
+
     let totalEmailsSent = 0;
+    let totalWaSent = 0;
     const processedActivityIds: number[] = [];
 
     for (const act of targetActivities) {
       const formattedDate = formatDateIndonesian(act.activity_date);
-      const timeLabel = `${act.start_time.slice(0, 5)} WIB`;
-      const locationLabel = act.location_name || "Lokasi Dharma Wanita";
       const subject = `Pengingat Acara Besok: ${act.title} (${formattedDate})`;
 
-      // Send via Resend batch API (max 100 emails per request)
-      const emailPayloads = validMembers.map((member) => ({
-        from: fromEmail,
-        to: [member.email],
-        subject,
-        html: `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc; color: #0f172a;">
-            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px;">
-              <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; color: #0891b2; text-transform: uppercase; letter-spacing: 0.05em;">
-                Pengingat Agenda Dharma Wanita (H-1)
-              </p>
-              <h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">
-                ${escapeHtml(act.title)}
-              </h2>
-              <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: #334155;">
-                Halo <strong>${escapeHtml(member.full_name)}</strong>,<br/>
-                Admin Siloka mengingatkan bahwa besok terdapat agenda kegiatan yang perlu dihadiri:
-              </p>
-              <div style="background: #f1f5f9; border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.7; color: #1e293b;">
-                <div><strong>Tanggal:</strong> ${escapeHtml(formattedDate)}</div>
-                <div><strong>Jam Mulai:</strong> ${escapeHtml(timeLabel)}</div>
-                <div><strong>Lokasi:</strong> ${escapeHtml(locationLabel)}</div>
-                ${
-                  act.description
-                    ? `<div><strong>Catatan:</strong> ${escapeHtml(act.description)}</div>`
-                    : ""
-                }
-              </div>
-              <p style="margin: 18px 0 0; font-size: 12px; color: #64748b;">
-                Jangan lupa melakukan presensi melalui aplikasi <strong>SILOKA</strong> saat tiba di lokasi acara.
-              </p>
-            </div>
-            <p style="margin: 12px 0 0; text-align: center; font-size: 11px; color: #94a3b8;">
-              Pesan otomatis dari Admin Siloka · Dharma Wanita
-            </p>
-          </div>
-        `,
-      }));
+      for (const member of activeMembers) {
+        if (transporter && member.email && member.email.includes("@")) {
+          await transporter.sendMail({
+            from: `"${smtpFromName}" <${smtpUser}>`,
+            to: member.email,
+            subject,
+            html: buildReminderHtml(act, member.full_name),
+          });
+          totalEmailsSent += 1;
+        }
 
-      const res = await fetch("https://api.resend.com/emails/batch", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(emailPayloads),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Resend API error (${res.status}): ${errText}`);
+        if (hasWhatsApp) {
+          const targetWa = normalizePhoneWA(member.phone);
+          if (targetWa) {
+            const waRes = await fetch("https://api.fonnte.com/send", {
+              method: "POST",
+              headers: {
+                Authorization: fonnteToken,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                target: targetWa,
+                message: buildWhatsAppMessage(act, member.full_name),
+              }),
+            });
+            if (waRes.ok) {
+              totalWaSent += 1;
+            }
+          }
+        }
       }
 
-      totalEmailsSent += emailPayloads.length;
       processedActivityIds.push(act.id);
     }
 
@@ -285,7 +350,8 @@ Deno.serve(async (req: Request) => {
         ok: true,
         sentEvents: processedActivityIds.length,
         sentEmails: totalEmailsSent,
-        message: `Berhasil mengirim ${totalEmailsSent} email pengingat untuk ${processedActivityIds.length} acara.`,
+        sentWhatsApp: totalWaSent,
+        message: `Berhasil mengirim pengingat (${totalEmailsSent} Email, ${totalWaSent} WhatsApp) untuk ${processedActivityIds.length} acara.`,
       }),
       {
         status: 200,
@@ -294,7 +360,7 @@ Deno.serve(async (req: Request) => {
     );
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Gagal mengirim pengingat email.";
+      err instanceof Error ? err.message : "Gagal mengirim pengingat.";
     return new Response(JSON.stringify({ ok: false, error: message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

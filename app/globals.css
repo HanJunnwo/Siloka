@@ -70,3 +70,19 @@ body {
 .siloka-user-pulse-ring {
   animation: siloka-user-pulse 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  .dark body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

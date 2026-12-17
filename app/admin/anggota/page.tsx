@@ -2,137 +2,136 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  Check,
-  CheckCircle2,
-  Copy,
+  AlertTriangle,
   Edit3,
   Loader2,
   RotateCcw,
   Search,
-  ShieldCheck,
+  Trash2,
   UserCheck,
   UserX,
   Users,
   X,
-  XCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
-import { getJakartaDateString } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile, UserRole } from "@/lib/types";
+import type { Profile } from "@/lib/types";
 
 export default function AdminAnggotaPage() {
   const { user, refreshProfile } = useAuth();
   const [members, setMembers] = useState<Profile[]>([]);
-  const [presentTodayIds, setPresentTodayIds] = useState<string[]>([]);
+  const [photoMap, setPhotoMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "present" | "absent" | "no_face">("all");
-  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [noFaceOnly, setNoFaceOnly] = useState(false);
 
   const [editing, setEditing] = useState<Profile | null>(null);
   const [editForm, setEditForm] = useState({
     full_name: "",
-    guide_code: "",
     phone: "",
-    specialization: "",
-    role: "anggota" as UserRole,
     is_active: true,
   });
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const resolveMemberPhotos = useCallback(async (list: Profile[]) => {
+    const map: Record<string, string> = {};
+    const paths: string[] = [];
+    const pathToIds: Record<string, string[]> = {};
+
+    for (const m of list) {
+      if (m.face_enrolled_at && m.face_photo_url) {
+        paths.push(m.face_photo_url);
+        pathToIds[m.face_photo_url] = [...(pathToIds[m.face_photo_url] || []), m.id];
+      }
+    }
+
+    if (paths.length > 0) {
+      const supabase = createClient();
+      const { data: signedList } = await supabase.storage
+        .from("face-references")
+        .createSignedUrls(paths, 600);
+
+      if (signedList) {
+        for (const item of signedList) {
+          if (item.path && item.signedUrl) {
+            for (const id of pathToIds[item.path] || []) {
+              map[id] = item.signedUrl;
+            }
+          }
+        }
+      }
+    }
+
+    return map;
+  }, []);
 
   const loadMembers = useCallback(async () => {
     const supabase = createClient();
-    const today = getJakartaDateString();
-    const [memRes, attRes] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("*")
-        .eq("role", "anggota")
-        .order("full_name", { ascending: true }),
-      supabase
-        .from("attendances")
-        .select("user_id")
-        .eq("attendance_date", today),
-    ]);
+    const { data } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("role", "anggota")
+      .order("full_name", { ascending: true });
 
-    setMembers((memRes.data as Profile[]) ?? []);
-    setPresentTodayIds(
-      ((attRes.data as { user_id: string }[]) ?? []).map((r) => r.user_id)
-    );
+    const list = (data as Profile[]) ?? [];
+    setMembers(list);
+    const photos = await resolveMemberPhotos(list);
+    setPhotoMap(photos);
     setLoading(false);
-  }, []);
+  }, [resolveMemberPhotos]);
 
   useEffect(() => {
     let active = true;
     async function init() {
       const supabase = createClient();
-      const today = getJakartaDateString();
-      const [memRes, attRes] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("role", "anggota")
-          .order("full_name", { ascending: true }),
-        supabase
-          .from("attendances")
-          .select("user_id")
-          .eq("attendance_date", today),
-      ]);
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("role", "anggota")
+        .order("full_name", { ascending: true });
 
       if (!active) return;
-      setMembers((memRes.data as Profile[]) ?? []);
-      setPresentTodayIds(
-        ((attRes.data as { user_id: string }[]) ?? []).map((r) => r.user_id)
-      );
+      const list = (data as Profile[]) ?? [];
+      setMembers(list);
+      const photos = await resolveMemberPhotos(list);
+      if (!active) return;
+      setPhotoMap(photos);
       setLoading(false);
     }
     init();
     return () => {
       active = false;
     };
-  }, []);
+  }, [resolveMemberPhotos]);
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
   };
 
-  const presentSet = useMemo(() => new Set(presentTodayIds), [presentTodayIds]);
-
-  const guideMembersCount = useMemo(
-    () => members.filter((m) => m.role === "anggota").length,
-    [members]
-  );
-
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return members.filter((m) => {
       if (m.role !== "anggota") return false;
-      const isPresent = presentSet.has(m.id);
-      if (filter === "present" && !isPresent) return false;
-      if (filter === "absent" && isPresent) return false;
-      if (filter === "no_face" && m.face_enrolled_at) return false;
+      if (noFaceOnly && m.face_enrolled_at) return false;
       if (!q) return true;
       return (
         m.full_name.toLowerCase().includes(q) ||
         m.email.toLowerCase().includes(q) ||
-        (m.guide_code || "").toLowerCase().includes(q) ||
         (m.phone || "").toLowerCase().includes(q)
       );
     });
-  }, [members, search, filter, presentSet]);
+  }, [members, search, noFaceOnly]);
 
   const openEditModal = (m: Profile) => {
     setEditing(m);
     setEditForm({
       full_name: m.full_name,
-      guide_code: m.guide_code || "",
       phone: m.phone || "",
-      specialization: m.specialization || "",
-      role: m.role,
       is_active: m.is_active,
     });
   };
@@ -147,10 +146,7 @@ export default function AdminAnggotaPage() {
       .from("profiles")
       .update({
         full_name: editForm.full_name.trim(),
-        guide_code: editForm.guide_code.trim() || null,
         phone: editForm.phone.trim() || null,
-        specialization: editForm.specialization.trim() || null,
-        role: editForm.role,
         is_active: editForm.is_active,
       })
       .eq("id", editing.id);
@@ -209,34 +205,43 @@ export default function AdminAnggotaPage() {
     }
   };
 
-  const copyRegisterLink = async () => {
-    const url = `${window.location.origin}/register`;
-    await navigator.clipboard.writeText(url);
-    setCopiedInvite(true);
-    setTimeout(() => setCopiedInvite(false), 2500);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    const supabase = createClient();
+
+    if (deleteTarget.face_photo_url) {
+      await supabase.storage
+        .from("face-references")
+        .remove([deleteTarget.face_photo_url]);
+    }
+
+    const { error } = await supabase.rpc("admin_delete_member", {
+      target_user_id: deleteTarget.id,
+    });
+
+    setDeleting(false);
+    if (error) {
+      showToast(`Gagal menghapus user: ${error.message}`);
+      return;
+    }
+
+    const deletedName = deleteTarget.full_name;
+    setDeleteTarget(null);
+    await loadMembers();
+    showToast(`Akun ${deletedName} berhasil dihapus permanen.`);
   };
 
   return (
     <AppShell requireAdmin mobileTitle="Data Anggota">
       <div className="mx-auto max-w-2xl space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-base font-bold text-slate-900 sm:text-xl dark:text-white">
-              Daftar Anggota Dharma Wanita
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Total: {guideMembersCount} anggota terdaftar · {presentTodayIds.length} hadir hari ini
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={copyRegisterLink}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-cyan-600 px-3.5 text-xs font-bold text-white transition hover:bg-cyan-500"
-          >
-            {copiedInvite ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copiedInvite ? "Disalin!" : "Link Daftar"}</span>
-          </button>
+        <div>
+          <h1 className="text-base font-bold text-slate-900 sm:text-xl dark:text-white">
+            Daftar Anggota Dharma Wanita
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Total: {members.length} anggota terdaftar
+          </p>
         </div>
 
         {toast && (
@@ -245,28 +250,7 @@ export default function AdminAnggotaPage() {
           </div>
         )}
 
-        {/* Filter Tabs matching Screenshot 4 */}
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { id: "all", label: `Semua (${members.length})` },
-            { id: "present", label: `Hadir (${presentTodayIds.length})` },
-            { id: "absent", label: "Belum Absen" },
-          ].map((tabItem) => (
-            <button
-              key={tabItem.id}
-              type="button"
-              onClick={() => setFilter(tabItem.id as typeof filter)}
-              className={`h-10 rounded-2xl border text-xs font-bold transition ${filter === tabItem.id
-                ? "border-cyan-500 bg-cyan-50/70 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0f1724] dark:text-slate-300"
-                }`}
-            >
-              {tabItem.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Search Bar Card matching Screenshot 4 */}
+        {/* Search Bar Card */}
         <section className="flex items-center gap-2 rounded-3xl border border-slate-200/80 bg-white p-2.5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -274,23 +258,23 @@ export default function AdminAnggotaPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama, kode guide, email..."
+              placeholder="Cari nama, email, atau nomor WhatsApp..."
               className="h-10.5 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pr-3 pl-9 text-xs text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-white"
             />
           </div>
           <button
             type="button"
-            onClick={() => setFilter(filter === "no_face" ? "all" : "no_face")}
-            className={`h-10.5 shrink-0 rounded-2xl px-3.5 text-xs font-bold transition ${filter === "no_face"
+            onClick={() => setNoFaceOnly((v) => !v)}
+            className={`h-10.5 shrink-0 rounded-2xl px-3.5 text-xs font-bold transition ${noFaceOnly
               ? "bg-amber-500 text-slate-950"
               : "bg-cyan-600 text-white hover:bg-cyan-500"
               }`}
           >
-            {filter === "no_face" ? "Reset Filter" : "Cek Wajah"}
+            {noFaceOnly ? "Tampilkan Semua" : "Cek Wajah"}
           </button>
         </section>
 
-        {/* SIAPEL-style Member Cards (Matches Screenshot 4) */}
+        {/* Member Cards */}
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="h-7 w-7 animate-spin text-cyan-500" />
@@ -305,7 +289,7 @@ export default function AdminAnggotaPage() {
         ) : (
           <div className="space-y-3">
             {filteredMembers.map((m) => {
-              const isPresentToday = presentSet.has(m.id);
+              const photoUrl = m.face_enrolled_at ? photoMap[m.id] : undefined;
               return (
                 <div
                   key={m.id}
@@ -313,14 +297,18 @@ export default function AdminAnggotaPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${isPresentToday
-                          ? "border-2 border-cyan-400 bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300"
-                          : "border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-[#162032] dark:text-slate-300"
-                          }`}
-                      >
-                        {m.full_name.slice(0, 1).toUpperCase()}
-                      </div>
+                      {m.face_enrolled_at && photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={photoUrl}
+                          alt={m.full_name}
+                          className="h-12 w-12 shrink-0 rounded-full border-2 border-cyan-500/40 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-sm font-bold text-slate-600 dark:border-slate-700 dark:bg-[#162032] dark:text-slate-300">
+                          {m.full_name.slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
 
                       <div className="min-w-0">
                         <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
@@ -332,49 +320,30 @@ export default function AdminAnggotaPage() {
                       </div>
                     </div>
 
-                    {m.role === "admin" ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
-                        <ShieldCheck className="h-3 w-3" />
-                        <span>Admin</span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${m.face_enrolled_at
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
-                          : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
-                          }`}
-                      >
-                        {m.face_enrolled_at ? "Biometrik Aktif" : "Belum Biometrik"}
-                      </span>
-                    )}
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${m.face_enrolled_at
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                        }`}
+                    >
+                      {m.face_enrolled_at ? "Biometrik Aktif" : "Belum Biometrik"}
+                    </span>
                   </div>
 
                   <p className="mt-2.5 truncate text-xs text-slate-500 dark:text-slate-400">
                     {m.phone ? `WhatsApp: ${m.phone}` : "No. WhatsApp belum diisi"}
                   </p>
 
-                  {/* Action Strip matching Screenshot 4 */}
+                  {/* User Management Actions */}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
-                    {m.role === "admin" ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        <span>Pengelola</span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-bold ${isPresentToday
-                          ? "text-cyan-600 dark:text-cyan-400"
-                          : "text-slate-400 dark:text-slate-500"
-                          }`}
-                      >
-                        {isPresentToday ? (
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                        ) : (
-                          <XCircle className="h-3.5 w-3.5" />
-                        )}
-                        <span>{isPresentToday ? "Hadir Hari Ini" : "Belum Absen"}</span>
-                      </span>
-                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold ${m.is_active
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-500 dark:text-rose-400"
+                        }`}
+                    >
+                      {m.is_active ? "Akun Aktif" : "Akun Nonaktif"}
+                    </span>
 
                     <div className="flex flex-wrap gap-1.5">
                       <button
@@ -417,6 +386,16 @@ export default function AdminAnggotaPage() {
                           </>
                         )}
                       </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(m)}
+                        aria-label={`Hapus ${m.full_name}`}
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 transition hover:bg-rose-500/20 dark:border-rose-500/40 dark:text-rose-300"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Hapus</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -457,57 +436,27 @@ export default function AdminAnggotaPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Kode Pemandu
-                  </label>
-                  <input
-                    type="text"
-                    value={editForm.guide_code}
-                    onChange={(e) => setEditForm((f) => ({ ...f, guide_code: e.target.value }))}
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Role
-                  </label>
-                  <select
-                    value={editForm.role}
-                    onChange={(e) =>
-                      setEditForm((f) => ({ ...f, role: e.target.value as UserRole }))
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
-                  >
-                    <option value="anggota">Anggota (Guide)</option>
-                    <option value="admin">Admin / Ketua</option>
-                  </select>
-                </div>
-              </div>
-
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nomor HP
+                  Email
                 </label>
                 <input
-                  type="tel"
-                  value={editForm.phone}
-                  onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+                  type="email"
+                  disabled
+                  value={editing.email}
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-100 px-3 text-sm text-slate-500 dark:border-slate-800 dark:bg-[#0b121e]/70 dark:text-slate-400"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Spesialisasi
+                  Nomor WhatsApp
                 </label>
                 <input
-                  type="text"
-                  value={editForm.specialization}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, specialization: e.target.value }))
-                  }
+                  type="tel"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="08xxxxxxxxxx"
                   className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                 />
               </div>
@@ -541,6 +490,55 @@ export default function AdminAnggotaPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete User Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-[#0f1724]">
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                <AlertTriangle className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Hapus Akun Anggota?
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Anda yakin ingin menghapus akun{" "}
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  {deleteTarget.full_name}
+                </span>{" "}
+                ({deleteTarget.email})? Seluruh data profil, biometrik, dan riwayat presensinya akan terhapus permanen.
+              </p>
+            </div>
+
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="h-11 flex-1 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 text-xs font-bold text-white transition hover:bg-rose-500 disabled:opacity-60"
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Menghapus...</span>
+                  </>
+                ) : (
+                  <span>Ya, Hapus</span>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

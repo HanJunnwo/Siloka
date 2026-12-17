@@ -154,7 +154,7 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--background)] md:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-68 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 md:flex dark:border-slate-800/90 dark:bg-[#0b121e]">
+      <aside className="hidden w-68 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 md:flex dark:border-slate-800/90 dark:bg-[#0b121e] print:hidden">
         <Link href="/dashboard" className="mb-6 flex items-center gap-3 px-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-600 ring-1 ring-cyan-500/30 dark:text-cyan-400">
             <Compass className="h-5 w-5" />
@@ -265,7 +265,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar */}
         {!hideMobileHeader && isAdmin && mobileTitle ? (
-          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3.5 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/95">
+          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3.5 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/95 print:hidden">
             <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
               {mobileTitle}
             </h1>
@@ -275,7 +275,7 @@ export function AppShell({
             </span>
           </header>
         ) : !hideMobileHeader ? (
-          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/90 bg-white/90 px-4 py-3 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/90">
+          <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/90 bg-white/90 px-4 py-3 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/90 print:hidden">
             <Link href="/dashboard" className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
                 <Compass className="h-5 w-5" />
@@ -339,13 +339,13 @@ export function AppShell({
         )}
 
         {/* Main Content Area */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 md:px-8 md:py-8">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 md:px-8 md:py-8 print:max-w-none print:p-0">
           {children}
         </main>
       </div>
 
       {/* SIAPEL Mobile Bottom Navigation */}
-      <nav className="safe-pb fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-1.5 backdrop-blur-lg md:hidden dark:border-slate-800/90 dark:bg-[#0b121e]/95">
+      <nav className="safe-pb fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-1.5 backdrop-blur-lg md:hidden dark:border-slate-800/90 dark:bg-[#0b121e]/95 print:hidden">
         <div className="mx-auto grid max-w-md grid-cols-5 items-end gap-1">
           {mobileBottomItems.map((item) => {
             const Icon = item.icon;

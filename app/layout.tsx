@@ -57,7 +57,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-full bg-[var(--background)] text-[var(--foreground)] transition-colors duration-200">
+      <body
+        suppressHydrationWarning
+        className="min-h-full bg-[var(--background)] text-[var(--foreground)] transition-colors duration-200"
+      >
         <ThemeProvider>
           <AuthProvider>{children}</AuthProvider>
         </ThemeProvider>
