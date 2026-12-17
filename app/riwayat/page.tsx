@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Activity, Attendance } from "@/lib/types";
 
 export default function RiwayatPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [monthFilter, setMonthFilter] = useState<string>("");
   const [records, setRecords] = useState<Attendance[]>([]);
   const [pastActivities, setPastActivities] = useState<Activity[]>([]);
@@ -40,6 +40,9 @@ export default function RiwayatPage() {
     async function fetchHistory() {
       const supabase = createClient();
       const today = getJakartaDateString();
+      const joinedDate = profile?.created_at
+        ? getJakartaDateString(new Date(profile.created_at))
+        : today;
       const effectiveMonth = monthFilter || today.slice(0, 7);
       const [year, month] = effectiveMonth.split("-").map(Number);
       const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
@@ -58,6 +61,7 @@ export default function RiwayatPage() {
         supabase
           .from("activities")
           .select("*")
+          .gte("activity_date", joinedDate)
           .lte("activity_date", today)
           .neq("status", "cancelled")
           .order("activity_date", { ascending: false })
@@ -115,7 +119,7 @@ export default function RiwayatPage() {
     return () => {
       active = false;
     };
-  }, [user, monthFilter]);
+  }, [user, profile?.created_at, monthFilter]);
 
   const attendanceByActivityId = useMemo(() => {
     const map = new Map<number, Attendance>();

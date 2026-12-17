@@ -74,6 +74,11 @@ export default function DashboardPage() {
       const supabase = createClient();
       const today = getJakartaDateString();
       const monthStart = `${today.slice(0, 7)}-01`;
+      const joinedDate = profile?.created_at
+        ? getJakartaDateString(new Date(profile.created_at))
+        : today;
+      const effectiveMonthStart =
+        joinedDate > monthStart ? joinedDate : monthStart;
 
       const [geoRes, attTodayRes, attMonthRes, actRes, monthActCountRes] =
         await Promise.all([
@@ -101,7 +106,7 @@ export default function DashboardPage() {
           supabase
             .from("activities")
             .select("*", { count: "exact", head: true })
-            .gte("activity_date", monthStart)
+            .gte("activity_date", effectiveMonthStart)
             .lte("activity_date", today)
             .neq("status", "cancelled"),
         ]);
@@ -185,7 +190,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [user, profile?.role, profile?.face_photo_url]);
+  }, [user, profile?.role, profile?.face_photo_url, profile?.created_at]);
 
   const activeTodayActivity = useMemo(
     () =>
@@ -488,11 +493,10 @@ export default function DashboardPage() {
 
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-slate-500 dark:text-slate-400">
-                  Hadir:{" "}
+                  Kehadiran bulan ini:{" "}
                   <strong className="font-bold text-slate-900 dark:text-white">
-                    {loadingData ? "..." : `${monthlyStats.rate}%`}
-                  </strong>{" "}
-                  · {loadingData ? "..." : `${monthlyStats.total} dari ${monthlyStats.denominator} Acara`}
+                    {loadingData ? "..." : `${monthlyStats.total} Kali Hadir`}
+                  </strong>
                 </span>
                 <Link
                   href="/riwayat"
