@@ -15,11 +15,13 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useFeedback } from "@/components/FeedbackProvider";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 
 export default function AdminAnggotaPage() {
   const { user, refreshProfile } = useAuth();
+  const { confirmAction, notifySuccess, notifyError } = useFeedback();
   const [members, setMembers] = useState<Profile[]>([]);
   const [photoMap, setPhotoMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -35,7 +37,6 @@ export default function AdminAnggotaPage() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   const resolveMemberPhotos = useCallback(async (list: Profile[]) => {
     const map: Record<string, string> = {};
@@ -108,11 +109,6 @@ export default function AdminAnggotaPage() {
     };
   }, [resolveMemberPhotos]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
-  };
-
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return members.filter((m) => {
@@ -139,6 +135,14 @@ export default function AdminAnggotaPage() {
   const handleSaveEdit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    const ok = await confirmAction({
+      title: "Simpan Perubahan Data?",
+      message: `Perbarui data anggota "${editForm.full_name.trim()}"?`,
+      confirmLabel: "Ya, Simpan",
+      tone: "primary",
+    });
+    if (!ok) return;
+
     setSaving(true);
     const supabase = createClient();
 
@@ -166,19 +170,25 @@ export default function AdminAnggotaPage() {
           body: { targetUserId: targetId },
         });
       }
-      showToast("Data anggota berhasil diperbarui.");
+      notifySuccess("Data anggota berhasil diperbarui.");
     } else {
       const msg = error.message.toLowerCase();
-      showToast(
+      notifyError(
         msg.includes("profiles_phone_unique_idx") || msg.includes("duplicate key")
-          ? "Gagal: Nomor WhatsApp ini sudah digunakan oleh akun anggota lain."
-          : `Gagal: ${error.message}`
+          ? "Nomor WhatsApp ini sudah digunakan oleh akun anggota lain."
+          : `Gagal memperbarui data: ${error.message}`
       );
     }
   };
 
   const handleResetFace = async (m: Profile) => {
-    if (!confirm(`Reset data biometrik wajah untuk ${m.full_name}?`)) return;
+    const ok = await confirmAction({
+      title: "Reset Biometrik Wajah?",
+      message: `Data wajah terdaftar untuk ${m.full_name} akan dihapus dan anggota perlu daftar wajah ulang.`,
+      confirmLabel: "Ya, Reset",
+      tone: "warning",
+    });
+    if (!ok) return;
     const supabase = createClient();
     const { error } = await supabase
       .from("profiles")
@@ -195,15 +205,26 @@ export default function AdminAnggotaPage() {
       }
       if (m.id === user?.id) await refreshProfile();
       await loadMembers();
-      showToast(`Biometrik wajah ${m.full_name} direset.`);
+      notifySuccess(`Biometrik wajah ${m.full_name} berhasil direset.`);
+    } else {
+      notifyError(`Gagal mereset biometrik: ${error.message}`);
     }
   };
 
   const handleToggleActive = async (m: Profile) => {
     if (m.id === user?.id && m.is_active) {
-      showToast("Tidak dapat menonaktifkan akun Anda sendiri.");
+      notifyError("Tidak dapat menonaktifkan akun Anda sendiri.");
       return;
     }
+    const ok = await confirmAction({
+      title: m.is_active ? "Nonaktifkan Akun?" : "Aktifkan Akun?",
+      message: m.is_active
+        ? `${m.full_name} tidak akan bisa melakukan presensi selama dinonaktifkan.`
+        : `${m.full_name} akan diizinkan kembali melakukan presensi.`,
+      confirmLabel: m.is_active ? "Ya, Nonaktifkan" : "Ya, Aktifkan",
+      tone: m.is_active ? "warning" : "primary",
+    });
+    if (!ok) return;
     const supabase = createClient();
     const { error } = await supabase
       .from("profiles")
@@ -212,9 +233,11 @@ export default function AdminAnggotaPage() {
 
     if (!error) {
       await loadMembers();
-      showToast(
-        `${m.full_name} ${!m.is_active ? "diaktifkan" : "dinonaktifkan"}.`
+      notifySuccess(
+        `${m.full_name} berhasil ${!m.is_active ? "diaktifkan" : "dinonaktifkan"}.`
       );
+    } else {
+      notifyError(`Gagal mengubah status: ${error.message}`);
     }
   };
 
@@ -235,14 +258,14 @@ export default function AdminAnggotaPage() {
 
     setDeleting(false);
     if (error) {
-      showToast(`Gagal menghapus user: ${error.message}`);
+      notifyError(`Gagal menghapus user: ${error.message}`);
       return;
     }
 
     const deletedName = deleteTarget.full_name;
     setDeleteTarget(null);
     await loadMembers();
-    showToast(`Akun ${deletedName} berhasil dihapus permanen.`);
+    notifySuccess(`Akun ${deletedName} berhasil dihapus permanen.`);
   };
 
   return (
@@ -256,12 +279,6 @@ export default function AdminAnggotaPage() {
             Total: {members.length} anggota terdaftar
           </p>
         </div>
-
-        {toast && (
-          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
-            {toast}
-          </div>
-        )}
 
         {/* Search Bar Card */}
         <section className="flex items-center gap-2 rounded-3xl border border-slate-200/80 bg-white p-2.5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useFeedback } from "@/components/FeedbackProvider";
 import { GeofenceMiniMap } from "@/components/GeofenceMiniMap";
 import { useTheme } from "@/components/ThemeProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -22,6 +23,7 @@ import type { GeofenceSettings } from "@/lib/types";
 
 export default function AdminLokasiPage() {
   const { user, signOut } = useAuth();
+  const { confirmAction, notifySuccess, notifyError, notifyInfo } = useFeedback();
   const { theme, setTheme } = useTheme();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -94,16 +96,13 @@ export default function AdminLokasiPage() {
           longitude: Number(pos.coords.longitude.toFixed(6)),
         }));
         setLocating(false);
-        setFeedback({
-          type: "success",
-          text: `Koordinat berhasil diambil dari GPS perangkat (akurasi ±${Math.round(
-            pos.coords.accuracy
-          )} m). Jangan lupa klik Simpan.`,
-        });
+        notifySuccess(
+          `Koordinat GPS diambil (±${Math.round(pos.coords.accuracy)} m).`
+        );
       },
       (err) => {
         setLocating(false);
-        setFeedback({ type: "error", text: `Gagal mengambil GPS: ${err.message}` });
+        notifyError(`Gagal mengambil GPS: ${err.message}`);
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
@@ -111,6 +110,14 @@ export default function AdminLokasiPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    const ok = await confirmAction({
+      title: "Simpan Pengaturan Sistem?",
+      message: "Perubahan lokasi, radius, dan aturan presensi akan langsung berlaku untuk seluruh anggota.",
+      confirmLabel: "Ya, Simpan",
+      tone: "primary",
+    });
+    if (!ok) return;
+
     setSaving(true);
     setFeedback(null);
 
@@ -135,18 +142,26 @@ export default function AdminLokasiPage() {
         .eq("id", 1);
 
       if (error) throw new Error(error.message);
-      setFeedback({
-        type: "success",
-        text: "Pengaturan titik lokasi geofence dan aturan presensi berhasil disimpan.",
-      });
+      notifySuccess("Pengaturan sistem berhasil disimpan.");
     } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Gagal menyimpan pengaturan.",
-      });
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan pengaturan.";
+      notifyError(msg);
+      setFeedback({ type: "error", text: msg });
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleLogout = async () => {
+    const ok = await confirmAction({
+      title: "Keluar dari Siloka?",
+      message: "Anda harus masuk kembali untuk mengakses Panel Admin.",
+      confirmLabel: "Ya, Keluar",
+      tone: "danger",
+    });
+    if (!ok) return;
+    await signOut();
+    notifyInfo("Anda telah keluar dari akun Admin.");
   };
 
   if (loading) {
@@ -409,7 +424,7 @@ export default function AdminLokasiPage() {
         {/* Logout Button */}
         <button
           type="button"
-          onClick={signOut}
+          onClick={handleLogout}
           className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl border border-rose-300 bg-rose-50/80 text-sm font-bold text-rose-600 transition hover:bg-rose-100 active:scale-[0.99] dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
         >
           <LogOut className="h-4 w-4" />

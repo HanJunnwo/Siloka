@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useFeedback } from "@/components/FeedbackProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { formatDateID, formatTimeWIB } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/client";
@@ -36,6 +37,7 @@ function ProfileForm({
   profile: Profile | null;
   onSaved: () => Promise<void>;
 }) {
+  const { confirmAction, notifySuccess, notifyError } = useFeedback();
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
   const [newPassword, setNewPassword] = useState("");
@@ -66,6 +68,16 @@ function ProfileForm({
         return;
       }
     }
+
+    const ok = await confirmAction({
+      title: "Simpan Perubahan Profil?",
+      message: newPassword
+        ? "Nama, nomor WhatsApp, dan password baru Anda akan disimpan."
+        : "Perubahan nama dan nomor WhatsApp Anda akan disimpan.",
+      confirmLabel: "Ya, Simpan",
+      tone: "primary",
+    });
+    if (!ok) return;
 
     setSaving(true);
 
@@ -102,14 +114,13 @@ function ProfileForm({
           body: { targetUserId: userId },
         });
       }
-      setFeedback({
-        type: "success",
-        text: "Perubahan profil berhasil disimpan.",
-      });
+      notifySuccess("Perubahan profil berhasil disimpan.");
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan profil.";
+      notifyError(msg);
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Gagal menyimpan profil.",
+        text: msg,
       });
     } finally {
       setSaving(false);
@@ -245,8 +256,21 @@ function ProfileForm({
 
 export default function ProfilPage() {
   const { user, profile, refreshProfile, signOut } = useAuth();
+  const { confirmAction, notifyInfo } = useFeedback();
   const { theme, setTheme } = useTheme();
   const [facePhotoUrl, setFacePhotoUrl] = useState<string | null>(null);
+
+  const handleLogout = async () => {
+    const ok = await confirmAction({
+      title: "Keluar dari Siloka?",
+      message: "Anda harus masuk kembali untuk melakukan presensi.",
+      confirmLabel: "Ya, Keluar",
+      tone: "danger",
+    });
+    if (!ok) return;
+    await signOut();
+    notifyInfo("Anda telah keluar dari akun.");
+  };
 
   const isAdmin = profile?.role === "admin";
   const hasFace = Boolean(
@@ -525,7 +549,7 @@ export default function ProfilPage() {
         {/* Keluar dari Akun (Logout) Button matching Screenshot 5 */}
         <button
           type="button"
-          onClick={signOut}
+          onClick={handleLogout}
           className="flex h-12.5 w-full items-center justify-center gap-2 rounded-2xl border border-rose-300 bg-rose-50/80 text-sm font-bold text-rose-600 transition hover:bg-rose-100 active:scale-[0.99] dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
         >
           <LogOut className="h-4 w-4" />

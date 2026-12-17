@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useFeedback } from "@/components/FeedbackProvider";
 import { formatDateID, formatDistance, formatTimeWIB, getJakartaDateString } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -33,6 +34,7 @@ function shiftDateString(baseYmd: string, deltaDays: number): string {
 }
 
 export default function AdminRekapPage() {
+  const { confirmAction, notifySuccess, notifyError } = useFeedback();
   const [viewMode, setViewMode] = useState<"acara" | "akumulasi" | "detail">("acara");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -243,15 +245,20 @@ export default function AdminRekapPage() {
   };
 
   const handleDelete = async (att: Attendance) => {
-    if (
-      !confirm(
-        `Hapus catatan presensi ${att.profiles?.full_name || ""} tanggal ${att.attendance_date}?`
-      )
-    ) {
+    const ok = await confirmAction({
+      title: "Hapus Catatan Presensi?",
+      message: `Catatan hadir ${att.profiles?.full_name || "anggota"} pada ${formatDateID(att.attendance_date)} akan dihapus permanen.`,
+      confirmLabel: "Ya, Hapus",
+      tone: "danger",
+    });
+    if (!ok) return;
+    const supabase = createClient();
+    const { error } = await supabase.from("attendances").delete().eq("id", att.id);
+    if (error) {
+      notifyError(`Gagal menghapus presensi: ${error.message}`);
       return;
     }
-    const supabase = createClient();
-    await supabase.from("attendances").delete().eq("id", att.id);
+    notifySuccess("Catatan presensi berhasil dihapus.");
     await loadData();
   };
 

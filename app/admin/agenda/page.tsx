@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useFeedback } from "@/components/FeedbackProvider";
 import { formatDateID, getJakartaDateString } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -31,6 +32,7 @@ const STATUS_LABELS: Record<ActivityStatus, string> = {
 
 export default function AdminAgendaPage() {
   const { user } = useAuth();
+  const { confirmAction, notifySuccess, notifyError } = useFeedback();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [defaultGeo, setDefaultGeo] = useState<GeofenceSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,6 +144,16 @@ export default function AdminAgendaPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (editingId) {
+      const ok = await confirmAction({
+        title: "Simpan Perubahan Acara?",
+        message: `Perbarui detail agenda "${form.title.trim()}"?`,
+        confirmLabel: "Ya, Perbarui",
+        tone: "primary",
+      });
+      if (!ok) return;
+    }
+
     setSaving(true);
     setNotice(null);
     const supabase = createClient();
@@ -163,9 +175,18 @@ export default function AdminAgendaPage() {
 
     let savedId: number | null = editingId;
     if (editingId) {
-      await supabase.from("activities").update(payload).eq("id", editingId);
+      const { error } = await supabase
+        .from("activities")
+        .update(payload)
+        .eq("id", editingId);
+      if (error) {
+        setSaving(false);
+        notifyError(`Gagal memperbarui acara: ${error.message}`);
+        return;
+      }
+      notifySuccess("Agenda acara berhasil diperbarui.");
     } else {
-      const { data: inserted } = await supabase
+      const { data: inserted, error } = await supabase
         .from("activities")
         .insert({
           ...payload,
@@ -173,7 +194,13 @@ export default function AdminAgendaPage() {
         })
         .select("id")
         .single();
+      if (error) {
+        setSaving(false);
+        notifyError(`Gagal menambahkan acara: ${error.message}`);
+        return;
+      }
       savedId = (inserted as { id: number } | null)?.id ?? null;
+      notifySuccess("Agenda acara berhasil ditambahkan.");
     }
 
     // If the event is scheduled for tomorrow (H-1 is today), trigger automatic reminder immediately
@@ -217,9 +244,20 @@ export default function AdminAgendaPage() {
   };
 
   const handleDelete = async (act: Activity) => {
-    if (!confirm(`Hapus acara "${act.title}"?`)) return;
+    const ok = await confirmAction({
+      title: "Hapus Agenda Acara?",
+      message: `Acara "${act.title}" akan dihapus dari daftar jadwal.`,
+      confirmLabel: "Ya, Hapus",
+      tone: "danger",
+    });
+    if (!ok) return;
     const supabase = createClient();
-    await supabase.from("activities").delete().eq("id", act.id);
+    const { error } = await supabase.from("activities").delete().eq("id", act.id);
+    if (error) {
+      notifyError(`Gagal menghapus acara: ${error.message}`);
+      return;
+    }
+    notifySuccess(`Acara "${act.title}" berhasil dihapus.`);
     await loadActivities();
   };
 

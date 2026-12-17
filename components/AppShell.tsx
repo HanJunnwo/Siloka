@@ -21,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
+import { useFeedback } from "./FeedbackProvider";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface NavItem {
@@ -65,7 +66,20 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const { user, profile, loading, signOut } = useAuth();
+  const { confirmAction, notifyInfo } = useFeedback();
   const [fabOutside, setFabOutside] = useState(false);
+
+  const handleConfirmLogout = async () => {
+    const ok = await confirmAction({
+      title: "Keluar dari Siloka?",
+      message: "Anda harus masuk kembali untuk mengakses aplikasi presensi.",
+      confirmLabel: "Ya, Keluar",
+      tone: "danger",
+    });
+    if (!ok) return;
+    await signOut();
+    notifyInfo("Anda telah keluar dari akun.");
+  };
 
   useEffect(() => {
     const handler = (ev: Event) => {
@@ -252,7 +266,7 @@ export function AppShell({
           <ThemeToggle />
           <button
             type="button"
-            onClick={signOut}
+            onClick={handleConfirmLogout}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-rose-50 hover:text-rose-600 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
           >
             <LogOut className="h-4 w-4" />
@@ -313,7 +327,7 @@ export function AppShell({
               <ThemeToggle className="h-9 w-9" />
               <button
                 type="button"
-                onClick={signOut}
+                onClick={handleConfirmLogout}
                 aria-label="Keluar"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-slate-800 dark:bg-[#0f1724] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
               >

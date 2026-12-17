@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useFeedback } from "@/components/FeedbackProvider";
 import { FaceCamera, type CapturedFacePayload } from "@/components/FaceCamera";
 import { GeofenceMiniMap } from "@/components/GeofenceMiniMap";
 import { useGeofence, type GeofenceTarget } from "@/hooks/useGeofence";
@@ -55,6 +56,7 @@ function formatDateTimeShortWIB(iso: string): string {
 
 function AbsenContent() {
   const { user, profile, refreshProfile } = useAuth();
+  const { notifySuccess, notifyError } = useFeedback();
   const searchParams = useSearchParams();
   const initialActivityParam = searchParams.get("activity");
   const initialModeParam = searchParams.get("mode");
@@ -360,13 +362,14 @@ function AbsenContent() {
         throw new Error(error.message);
       }
       await refreshProfile();
+      notifySuccess("Biodata berhasil disimpan.");
       void supabase.functions.invoke("send-agenda-reminders", {
         body: { targetUserId: user.id },
       });
     } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : "Gagal menyimpan biodata."
-      );
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan biodata.";
+      notifyError(msg);
+      setSubmitError(msg);
     } finally {
       setSavingBiodata(false);
     }
@@ -410,13 +413,14 @@ function AbsenContent() {
       await refreshProfile();
       handleResetCapture();
       setCameraModal(null);
+      notifySuccess("Wajah biometrik berhasil didaftarkan.");
       setEnrollSuccessMessage(
         "Data wajah berhasil disimpan! Sekarang wajah Anda siap diverifikasi saat absen."
       );
     } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : "Gagal menyimpan wajah."
-      );
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan wajah.";
+      notifyError(msg);
+      setSubmitError(msg);
     } finally {
       setSavingFace(false);
     }
@@ -471,11 +475,12 @@ function AbsenContent() {
 
       handleResetCapture();
       setCameraModal(null);
+      notifySuccess("Presensi kehadiran berhasil dicatat.");
       await loadData();
     } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : "Gagal menyimpan absen."
-      );
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan absen.";
+      notifyError(msg);
+      setSubmitError(msg);
     } finally {
       setSubmitting(false);
     }
