@@ -21,6 +21,7 @@ interface ActivityRow {
 }
 
 interface MemberRow {
+  id: string;
   email: string;
   full_name: string;
   phone: string | null;
@@ -75,6 +76,9 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const APP_URL =
+  Deno.env.get("SILOKA_APP_URL") ?? "https://siloka.vercel.app";
+
 function buildReminderHtml(act: ActivityRow, memberName: string): string {
   const formattedDate = formatDateIndonesian(act.activity_date);
   const timeLabel = formatTimeRange(act);
@@ -104,7 +108,10 @@ function buildReminderHtml(act: ActivityRow, memberName: string): string {
           }
         </div>
         <p style="margin: 18px 0 0; font-size: 12px; color: #64748b;">
-          Jangan lupa melakukan presensi melalui aplikasi <strong>SILOKA</strong> sesuai jam yang ditentukan.
+          Jangan lupa melakukan presensi melalui aplikasi <strong>SILOKA</strong> sesuai jam yang ditentukan:
+        </p>
+        <p style="margin: 10px 0 0; font-size: 13px;">
+          <a href="${APP_URL}" style="color: #0891b2; font-weight: 700; text-decoration: none;">${APP_URL}</a>
         </p>
       </div>
       <p style="margin: 12px 0 0; text-align: center; font-size: 11px; color: #94a3b8;">
@@ -120,7 +127,7 @@ function buildWhatsAppMessage(act: ActivityRow, memberName: string): string {
   const locationLabel = act.location_name || "Lokasi Dharma Wanita";
   const noteLine = act.description ? `\nCatatan: ${act.description}` : "";
 
-  return `*PENGINGAT AGENDA DHARMA WANITA (H-1)*\n\nHalo *${memberName}*,\nBesok terdapat agenda kegiatan:\n\n*${act.title}*\nTanggal: ${formattedDate}\nJam Presensi: ${timeLabel}\nLokasi: ${locationLabel}${noteLine}\n\nJangan lupa melakukan presensi melalui aplikasi *SILOKA*.`;
+  return `*PENGINGAT AGENDA DHARMA WANITA (H-1)*\n\nHalo *${memberName}*,\nBesok terdapat agenda kegiatan:\n\n*${act.title}*\nTanggal: ${formattedDate}\nJam Presensi: ${timeLabel}\nLokasi: ${locationLabel}${noteLine}\n\nJangan lupa melakukan presensi melalui aplikasi *SILOKA*:\n${APP_URL}`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -156,6 +163,20 @@ Deno.serve(async (req: Request) => {
 
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
+    let requestedActivityId: number | null = null;
+    let targetUserId: string | null = null;
+    try {
+      const body = await req.json();
+      if (body && typeof body.activityId === "number") {
+        requestedActivityId = body.activityId;
+      }
+      if (body && typeof body.targetUserId === "string" && body.targetUserId.trim()) {
+        targetUserId = body.targetUserId.trim();
+      }
+    } catch {
+      // Empty body is fine (scheduled daily run)
+    }
+
     const reqCronSecret = req.headers.get("x-cron-secret") ?? "";
     const reqPgCron = req.headers.get("x-pg-cron") ?? "";
     const authHeader = req.headers.get("authorization") ?? "";
@@ -176,6 +197,13 @@ Deno.serve(async (req: Request) => {
           .eq("id", userData.user.id)
           .maybeSingle();
         if (profile?.role === "admin" && profile?.is_active) {
+          authorized = true;
+        } else if (
+          targetUserId &&
+          targetUserId === userData.user.id &&
+          profile?.is_active
+        ) {
+          // Newly registered member or member who just added WA number can trigger H-1 catch-up for themselves
           authorized = true;
         }
       }
@@ -211,16 +239,6 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    let requestedActivityId: number | null = null;
-    try {
-      const body = await req.json();
-      if (body && typeof body.activityId === "number") {
-        requestedActivityId = body.activityId;
-      }
-    } catch {
-      // Empty body is fine (scheduled daily run)
-    }
-
     const tomorrowDate = getJakartaTomorrowDateString();
 
     let actQuery = supabaseAdmin
@@ -230,7 +248,9 @@ Deno.serve(async (req: Request) => {
       )
       .neq("status", "cancelled");
 
-    if (requestedActivityId !== null) {
+    if (targetUserId !== null) {
+      actQuery = actQuery.eq("activity_date", tomorrowDate);
+    } else if (requestedActivityId !== null) {
       actQuery = actQuery.eq("id", requestedActivityId);
     } else {
       actQuery = actQuery
@@ -258,12 +278,17 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const { data: members, error: memErr } = await supabaseAdmin
+    let memQuery = supabaseAdmin
       .from("profiles")
-      .select("email, full_name, phone")
+      .select("id, email, full_name, phone")
       .eq("role", "anggota")
       .eq("is_active", true);
 
+    if (targetUserId !== null) {
+      memQuery = memQuery.eq("id", targetUserId);
+    }
+
+    const { data: members, error: memErr } = await memQuery;
     if (memErr) throw memErr;
 
     const activeMembers = (members as MemberRow[] | null) ?? [];
@@ -283,6 +308,18 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // Load existing delivery logs to avoid sending duplicates to the same member
+    const activityIds = targetActivities.map((a) => a.id);
+    const { data: existingLogs } = await supabaseAdmin
+      .from("activity_reminder_logs")
+      .select("activity_id, user_id")
+      .in("activity_id", activityIds);
+
+    const sentPairSet = new Set(
+      ((existingLogs as { activity_id: number; user_id: string }[] | null) ??
+        []).map((l) => `${l.activity_id}:${l.user_id}`)
+    );
+
     const transporter = hasEmail
       ? nodemailer.createTransport({
           host: smtpHost,
@@ -298,12 +335,19 @@ Deno.serve(async (req: Request) => {
     let totalEmailsSent = 0;
     let totalWaSent = 0;
     const processedActivityIds: number[] = [];
+    const newLogRows: { activity_id: number; user_id: string }[] = [];
 
     for (const act of targetActivities) {
       const formattedDate = formatDateIndonesian(act.activity_date);
       const subject = `Pengingat Acara Besok: ${act.title} (${formattedDate})`;
 
       for (const member of activeMembers) {
+        if (sentPairSet.has(`${act.id}:${member.id}`)) {
+          continue;
+        }
+
+        let deliveredToMember = false;
+
         if (transporter && member.email && member.email.includes("@")) {
           await transporter.sendMail({
             from: `"${smtpFromName}" <${smtpUser}>`,
@@ -312,6 +356,7 @@ Deno.serve(async (req: Request) => {
             html: buildReminderHtml(act, member.full_name),
           });
           totalEmailsSent += 1;
+          deliveredToMember = true;
         }
 
         if (hasWhatsApp) {
@@ -330,15 +375,26 @@ Deno.serve(async (req: Request) => {
             });
             if (waRes.ok) {
               totalWaSent += 1;
+              deliveredToMember = true;
             }
           }
+        }
+
+        if (deliveredToMember) {
+          newLogRows.push({ activity_id: act.id, user_id: member.id });
         }
       }
 
       processedActivityIds.push(act.id);
     }
 
-    if (processedActivityIds.length > 0) {
+    if (newLogRows.length > 0) {
+      await supabaseAdmin
+        .from("activity_reminder_logs")
+        .upsert(newLogRows, { onConflict: "activity_id,user_id" });
+    }
+
+    if (targetUserId === null && processedActivityIds.length > 0) {
       await supabaseAdmin
         .from("activities")
         .update({ reminder_h1_sent_at: new Date().toISOString() })

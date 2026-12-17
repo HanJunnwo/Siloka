@@ -156,11 +156,24 @@ export default function AdminAnggotaPage() {
       if (editing.id === user?.id) {
         await refreshProfile();
       }
+      const targetId = editing.id;
+      const targetRole = editing.role;
+      const nextPhone = editForm.phone.trim();
       setEditing(null);
       await loadMembers();
+      if (nextPhone && targetRole === "anggota") {
+        void supabase.functions.invoke("send-agenda-reminders", {
+          body: { targetUserId: targetId },
+        });
+      }
       showToast("Data anggota berhasil diperbarui.");
     } else {
-      showToast(`Gagal: ${error.message}`);
+      const msg = error.message.toLowerCase();
+      showToast(
+        msg.includes("profiles_phone_unique_idx") || msg.includes("duplicate key")
+          ? "Gagal: Nomor WhatsApp ini sudah digunakan oleh akun anggota lain."
+          : `Gagal: ${error.message}`
+      );
     }
   };
 

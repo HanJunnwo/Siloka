@@ -79,7 +79,13 @@ function ProfileForm({
         })
         .eq("id", userId);
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes("profiles_phone_unique_idx") || msg.includes("duplicate key")) {
+          throw new Error("Nomor WhatsApp ini sudah digunakan oleh akun lain.");
+        }
+        throw new Error(error.message);
+      }
 
       if (newPassword) {
         const { error: pwError } = await supabase.auth.updateUser({
@@ -91,6 +97,11 @@ function ProfileForm({
       }
 
       await onSaved();
+      if (phone.trim()) {
+        void supabase.functions.invoke("send-agenda-reminders", {
+          body: { targetUserId: userId },
+        });
+      }
       setFeedback({
         type: "success",
         text: "Perubahan profil berhasil disimpan.",

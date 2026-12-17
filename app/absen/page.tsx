@@ -352,8 +352,17 @@ function AbsenContent() {
         })
         .eq("id", user.id);
 
-      if (error) throw new Error(error.message);
+      if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes("profiles_phone_unique_idx") || msg.includes("duplicate key")) {
+          throw new Error("Nomor WhatsApp ini sudah terdaftar di akun lain. Gunakan nomor WhatsApp Anda sendiri.");
+        }
+        throw new Error(error.message);
+      }
       await refreshProfile();
+      void supabase.functions.invoke("send-agenda-reminders", {
+        body: { targetUserId: user.id },
+      });
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Gagal menyimpan biodata."

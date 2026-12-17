@@ -58,6 +58,8 @@ export default function RegisterPage() {
           );
         } else if (msg.includes("already registered")) {
           setError("Email ini sudah terdaftar. Silakan langsung masuk di halaman Login.");
+        } else if (msg.includes("profiles_phone_unique_idx") || msg.includes("database error saving new user")) {
+          setError("Nomor WhatsApp ini sudah terdaftar di akun lain atau data tidak valid.");
         } else {
           setError(signUpError.message);
         }
@@ -65,6 +67,11 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
+        if (data.user?.id && phone.trim()) {
+          void supabase.functions.invoke("send-agenda-reminders", {
+            body: { targetUserId: data.user.id },
+          });
+        }
         router.push("/dashboard");
         router.refresh();
       } else {
