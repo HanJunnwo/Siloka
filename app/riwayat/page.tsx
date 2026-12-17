@@ -8,6 +8,7 @@ import {
   Camera,
   Check,
   ChevronLeft,
+  Clock,
   Loader2,
   X,
 } from "lucide-react";
@@ -230,80 +231,134 @@ export default function RiwayatPage() {
 
             return (
               <div className="space-y-2.5">
-                {monthActivities.map((act) => {
-                  const userAtt = attendanceByActivityId.get(act.id);
-                  const thumb = userAtt ? thumbUrls[userAtt.id] : null;
-                  return (
-                    <div
-                      key={`act-${act.id}`}
-                      onClick={() => (userAtt ? openPhotoModal(userAtt) : undefined)}
-                      className={`flex items-center gap-3 rounded-3xl border p-3.5 shadow-xs ${
-                        userAtt
-                          ? "cursor-pointer border-slate-200/80 bg-white hover:border-cyan-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
-                          : "border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/15"
-                      }`}
-                    >
-                      {userAtt ? (
-                        thumb ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={thumb}
-                            alt="Foto absen"
-                            className="h-13 w-13 shrink-0 rounded-2xl border border-slate-200 object-cover dark:border-slate-700"
-                          />
-                        ) : (
-                          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-cyan-200 bg-cyan-50 text-cyan-600 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
-                            <Check className="h-5 w-5" />
-                          </div>
-                        )
-                      ) : (
-                        <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-white text-rose-500 dark:border-rose-500/30 dark:bg-[#0f1724] dark:text-rose-400">
-                          <X className="h-5 w-5" />
-                        </div>
-                      )}
+                {(() => {
+                  const now = new Date();
+                  const nowToday = getJakartaDateString(now);
+                  const nowTimeWIB = new Intl.DateTimeFormat("en-GB", {
+                    timeZone: "Asia/Jakarta",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: false,
+                  }).format(now);
 
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                          {formatDateID(act.activity_date)}
-                        </p>
-                        <span
-                          className={`mt-1 inline-block max-w-full truncate rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${
-                            userAtt
-                              ? "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300"
-                              : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
-                          }`}
-                        >
-                          {act.title}
-                        </span>
+                  return monthActivities.map((act) => {
+                    const userAtt = attendanceByActivityId.get(act.id);
+                    const thumb = userAtt ? thumbUrls[userAtt.id] : null;
+                    const timeRangeLabel =
+                      act.end_time && act.end_time > act.start_time
+                        ? `${act.start_time.slice(0, 5)} – ${act.end_time.slice(0, 5)} WIB`
+                        : `${act.start_time.slice(0, 5)} WIB`;
+                    const deadline =
+                      act.end_time && act.end_time > act.start_time
+                        ? act.end_time.slice(0, 8)
+                        : null;
+                    const isExpired =
+                      act.activity_date < nowToday ||
+                      (act.activity_date === nowToday &&
+                        deadline !== null &&
+                        nowTimeWIB > deadline);
 
-                        {userAtt ? (
-                          <p className="mt-1 truncate text-[11px] font-medium text-cyan-700 dark:text-cyan-400">
-                            Jam Kumpul · {formatTimeWIB(userAtt.check_in_at)}
-                            {typeof userAtt.check_in_distance_m === "number"
-                              ? ` · Jarak: ${Math.round(userAtt.check_in_distance_m)} m`
-                              : ""}
-                          </p>
-                        ) : (
-                          <p className="mt-1 flex items-center gap-1 truncate text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                            <AlertTriangle className="h-3 w-3 shrink-0" />
-                            <span>Tidak ada presensi (Alpa)</span>
-                          </p>
-                        )}
-                      </div>
-
-                      <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                    return (
+                      <div
+                        key={`act-${act.id}`}
+                        onClick={() => (userAtt ? openPhotoModal(userAtt) : undefined)}
+                        className={`flex items-center gap-3 rounded-3xl border p-3.5 shadow-xs ${
                           userAtt
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
-                            : "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
+                            ? "cursor-pointer border-slate-200/80 bg-white hover:border-cyan-300 dark:border-slate-800/90 dark:bg-[#0f1724]"
+                            : isExpired
+                            ? "border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/15"
+                            : "border-amber-200/80 bg-amber-50/40 dark:border-amber-500/30 dark:bg-amber-950/15"
                         }`}
                       >
-                        {userAtt ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-                        <span>{userAtt ? "Hadir" : "Alpa"}</span>
-                      </span>
-                    </div>
-                  );
-                })}
+                        {userAtt ? (
+                          thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={thumb}
+                              alt="Foto absen"
+                              className="h-13 w-13 shrink-0 rounded-2xl border border-slate-200 object-cover dark:border-slate-700"
+                            />
+                          ) : (
+                            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-cyan-200 bg-cyan-50 text-cyan-600 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
+                              <Check className="h-5 w-5" />
+                            </div>
+                          )
+                        ) : isExpired ? (
+                          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-white text-rose-500 dark:border-rose-500/30 dark:bg-[#0f1724] dark:text-rose-400">
+                            <X className="h-5 w-5" />
+                          </div>
+                        ) : (
+                          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-amber-200 bg-white text-amber-500 dark:border-amber-500/30 dark:bg-[#0f1724] dark:text-amber-400">
+                            <Clock className="h-5 w-5" />
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                            {formatDateID(act.activity_date)}
+                          </p>
+                          <span
+                            className={`mt-1 inline-block max-w-full truncate rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${
+                              userAtt
+                                ? "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300"
+                                : isExpired
+                                ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
+                                : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                            }`}
+                          >
+                            {act.title}
+                          </span>
+
+                          {userAtt ? (
+                            <div className="mt-1 space-y-0.5">
+                              <p className="truncate text-[11px] font-medium text-cyan-700 dark:text-cyan-400">
+                                Jam Kumpul · {formatTimeWIB(userAtt.check_in_at)}
+                                {typeof userAtt.check_in_distance_m === "number"
+                                  ? ` · Jarak: ${Math.round(userAtt.check_in_distance_m)} m`
+                                  : ""}
+                              </p>
+                              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                                Jam Absen: {timeRangeLabel}
+                              </p>
+                            </div>
+                          ) : isExpired ? (
+                            <p className="mt-1 flex items-center gap-1 truncate text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                              <AlertTriangle className="h-3 w-3 shrink-0" />
+                              <span>Tidak ada presensi (Alpa) · {timeRangeLabel}</span>
+                            </p>
+                          ) : (
+                            <p className="mt-1 flex items-center gap-1 truncate text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                              <Clock className="h-3 w-3 shrink-0" />
+                              <span>Jam Absen: {timeRangeLabel}</span>
+                            </p>
+                          )}
+                        </div>
+
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                            userAtt
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                              : isExpired
+                              ? "border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
+                              : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                          }`}
+                        >
+                          {userAtt ? (
+                            <Check className="h-3 w-3" />
+                          ) : isExpired ? (
+                            <X className="h-3 w-3" />
+                          ) : (
+                            <Clock className="h-3 w-3" />
+                          )}
+                          <span>
+                            {userAtt ? "Hadir" : isExpired ? "Alpa" : "Belum Absen"}
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  });
+                })()}
 
                 {extraRecords.map((att) => {
                   const thumb = thumbUrls[att.id];
