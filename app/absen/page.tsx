@@ -424,6 +424,12 @@ function AbsenContent() {
 
   const handleSubmitAttendance = async () => {
     if (!user || !settings || !activeTarget || !captured || !coords) return;
+    if (settings.require_face_match && !captured.matched) {
+      setSubmitError(
+        `Verifikasi wajah gagal (kemiripan ${captured.similarity.toFixed(0)}%). Silakan klik Foto Ulang.`
+      );
+      return;
+    }
     if (activeTarget.require_geofence && !isWithinRadius) {
       setSubmitError(
         `Anda masih berada di luar area lokasi (${roundedDistance ?? "-"} m).`
@@ -886,6 +892,11 @@ function AbsenContent() {
                 threshold={settings?.face_match_threshold ?? 0.52}
                 requireFaceMatch={settings?.require_face_match ?? true}
                 capturedPreviewUrl={captured?.previewUrl}
+                capturedMeta={
+                  captured
+                    ? { similarity: captured.similarity, matched: captured.matched }
+                    : null
+                }
                 onCapture={(payload) => {
                   setCaptured(payload);
                   setSubmitError(null);
@@ -902,7 +913,11 @@ function AbsenContent() {
               </div>
             )}
 
-            {hasCompletedBiodata && captured && (
+            {hasCompletedBiodata &&
+              captured &&
+              (cameraModal === "enroll" ||
+                !(settings?.require_face_match ?? true) ||
+                captured.matched) && (
               <button
                 type="button"
                 onClick={

@@ -31,12 +31,13 @@ interface FaceCameraProps {
   onCapture: (payload: CapturedFacePayload) => void;
   onResetCapture?: () => void;
   capturedPreviewUrl?: string | null;
+  capturedMeta?: { similarity: number; matched: boolean } | null;
   disabled?: boolean;
   disabledMessage?: string;
 }
 
-const REQUIRED_STABLE_FRAMES = 6;
-const SCAN_INTERVAL_MS = 500;
+const REQUIRED_STABLE_FRAMES = 3;
+const SCAN_INTERVAL_MS = 280;
 
 export function FaceCamera({
   mode,
@@ -46,6 +47,7 @@ export function FaceCamera({
   onCapture,
   onResetCapture,
   capturedPreviewUrl,
+  capturedMeta,
   disabled = false,
   disabledMessage = "Pastikan Anda berada di dalam area lokasi untuk mulai scan wajah.",
 }: FaceCameraProps) {
@@ -235,18 +237,6 @@ export function FaceCamera({
         );
         similarity = cmp.similarity;
         matched = cmp.matched;
-
-        if (!cmp.matched) {
-          stableFramesRef.current = 0;
-          setLiveStatus({
-            detected: true,
-            multipleFaces: false,
-            matched: false,
-            progress: 0,
-            message: "Wajah belum cocok. Cari tempat lebih terang & hadap depan.",
-          });
-          return;
-        }
       }
 
       const blob = await new Promise<Blob>((resolve, reject) => {
@@ -391,31 +381,17 @@ export function FaceCamera({
           }
         }
 
-        let isMatch = false;
-        if (mode === "enroll") {
-          isMatch = res.score >= 0.65;
-        } else if (enrolledDescriptor && enrolledDescriptor.length > 0) {
-          const cmp = compareFaceDescriptors(
-            res.descriptor,
-            enrolledDescriptor,
-            threshold
-          );
-          isMatch = res.score >= 0.55 && cmp.matched;
-        } else {
-          isMatch = !requireFaceMatch && res.score >= 0.55;
-        }
+        const minScore = mode === "enroll" ? 0.6 : 0.52;
+        const isReadyToCapture = res.score >= minScore;
 
-        if (!isMatch) {
+        if (!isReadyToCapture) {
           stableFramesRef.current = 0;
           setLiveStatus({
             detected: true,
             multipleFaces: false,
             matched: false,
             progress: 0,
-            message:
-              mode === "verify"
-                ? "Wajah belum cocok. Hadap lurus ke kamera di tempat terang."
-                : "Hadap lurus ke kamera & pastikan cahaya cukup terang.",
+            message: "Hadap lurus ke kamera & pastikan cahaya cukup terang.",
           });
           return;
         }
@@ -433,8 +409,8 @@ export function FaceCamera({
           progress,
           message:
             stableFramesRef.current >= REQUIRED_STABLE_FRAMES
-              ? "Mengambil foto otomatis..."
-              : `Tahan posisi wajah (${stableFramesRef.current}/${REQUIRED_STABLE_FRAMES})...`,
+              ? "Mengambil foto..."
+              : `Tahan posisi (${stableFramesRef.current}/${REQUIRED_STABLE_FRAMES})...`,
         });
 
         if (stableFramesRef.current >= REQUIRED_STABLE_FRAMES) {
@@ -577,7 +553,33 @@ export function FaceCamera({
       )}
 
       {capturedPreviewUrl ? (
-        <div className="mx-auto max-w-sm">
+        <div className="mx-auto max-w-sm space-y-2.5">
+          {mode === "verify" && requireFaceMatch && capturedMeta && (
+            <div
+              className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-bold ${
+                capturedMeta.matched
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {capturedMeta.matched ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                ) : (
+                  <TriangleAlert className="h-4 w-4 shrink-0" />
+                )}
+                <span>
+                  {capturedMeta.matched
+                    ? "Wajah Cocok (Diterima)"
+                    : "Wajah Tidak Cocok (Gagal)"}
+                </span>
+              </div>
+              <span className="font-mono text-[11px]">
+                Kemiripan {capturedMeta.similarity.toFixed(0)}%
+              </span>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={onResetCapture}
