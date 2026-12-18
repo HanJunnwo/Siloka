@@ -350,9 +350,11 @@ export default function ProfilPage() {
           </p>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
-              {isAdmin ? "Admin / Ketua" : "Tour Guide"}
-            </span>
+            {isAdmin && (
+              <span className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
+                Admin / Ketua
+              </span>
+            )}
             {!isAdmin && (
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${

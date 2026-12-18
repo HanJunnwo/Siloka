@@ -103,7 +103,7 @@ export default function AgendaPage() {
               Agenda &amp; Jadwal Presensi
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Daftar acara dan titik lokasi absen Dharma Wanita
+              Daftar acara dan titik lokasi absen
             </p>
           </div>
         </header>
