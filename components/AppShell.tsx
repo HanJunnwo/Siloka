@@ -164,7 +164,7 @@ export function AppShell({
       pathname.startsWith(`${href}/`));
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--background)] md:flex-row">
+    <div className="flex min-h-dvh flex-col bg-[var(--background)] md:flex-row print:block print:min-h-0 print:bg-white">
       {/* Desktop Sidebar */}
       <aside className="hidden w-68 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 md:flex dark:border-slate-800/90 dark:bg-[#0b121e] print:hidden">
         <Link href="/dashboard" className="mb-6 flex items-center gap-3 px-2">

@@ -77,10 +77,15 @@ body {
     margin: 14mm;
   }
 
+  :root,
   html,
+  html.dark,
   body,
   .dark body {
+    --background: #ffffff !important;
+    --foreground: #0f172a !important;
     background: #ffffff !important;
+    background-color: #ffffff !important;
     color: #0f172a !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
