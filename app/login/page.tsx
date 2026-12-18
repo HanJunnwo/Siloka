@@ -3,9 +3,10 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Compass, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { SilokaLogo } from "@/components/SilokaLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 function LoginFormContent() {
@@ -13,6 +14,7 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const oauthError = searchParams.get("error");
   const resetSuccess = searchParams.get("reset") === "success";
+  const registeredSuccess = searchParams.get("registered") === "1";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,9 +57,7 @@ function LoginFormContent() {
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800/90 dark:bg-[#0f1724]">
       <div className="mb-6 flex flex-col items-center text-center">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
-          <Compass className="h-6 w-6" />
-        </div>
+        <SilokaLogo className="mb-3 h-10 w-10" />
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">
           Masuk ke Siloka
         </h1>
@@ -65,6 +65,12 @@ function LoginFormContent() {
           Presensi Tour Guide Dharma Wanita
         </p>
       </div>
+
+      {registeredSuccess && (
+        <div className="mb-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          Akun berhasil dibuat. Silakan masuk dengan email dan kata sandi Anda.
+        </div>
+      )}
 
       {resetSuccess && (
         <div className="mb-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
@@ -109,7 +115,7 @@ function LoginFormContent() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@gmail.com"
+              placeholder="Masukkan email"
               className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pr-4 pl-10 text-sm text-slate-900 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-white"
             />
           </div>
@@ -131,7 +137,7 @@ function LoginFormContent() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="Masukkan kata sandi"
               className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-10 text-sm text-slate-900 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-white"
             />
             <button
@@ -191,9 +197,7 @@ export default function LoginPage() {
     <div className="flex min-h-dvh flex-col bg-[var(--background)] px-4 py-6">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
-            <Compass className="h-5 w-5" />
-          </div>
+          <SilokaLogo className="h-7 w-7" />
           <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
             SILOKA
           </span>

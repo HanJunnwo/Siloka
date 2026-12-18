@@ -3,9 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Compass, Eye, EyeOff, Loader2, Lock } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { SilokaLogo } from "@/components/SilokaLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function ResetPasswordPage() {
@@ -86,9 +87,7 @@ export default function ResetPasswordPage() {
     <div className="flex min-h-dvh flex-col bg-[var(--background)] px-4 py-6">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
-            <Compass className="h-5 w-5" />
-          </div>
+          <SilokaLogo className="h-7 w-7" />
           <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
             SILOKA
           </span>
@@ -152,7 +151,7 @@ export default function ResetPasswordPage() {
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimal 6 karakter"
+                      placeholder="Masukkan kata sandi baru"
                       className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-10 text-sm text-slate-900 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-white"
                     />
                     <button
@@ -187,7 +186,7 @@ export default function ResetPasswordPage() {
                       autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Ketik ulang kata sandi"
+                      placeholder="Masukkan ulang kata sandi"
                       className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pr-4 pl-10 text-sm text-slate-900 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-white"
                     />
                   </div>

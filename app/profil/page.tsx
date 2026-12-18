@@ -183,7 +183,7 @@ function ProfileForm({
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="Contoh: 081234567890"
+            placeholder="Masukkan nomor WhatsApp"
             className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
           />
           <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -545,6 +545,10 @@ export default function ProfilPage() {
             </div>
           </section>
         )}
+
+        <p className="pt-1 text-center text-xs font-medium text-slate-400 dark:text-slate-500">
+          siloka v.0.0.15 made by Han Junnwo
+        </p>
 
         {/* Keluar dari Akun (Logout) Button matching Screenshot 5 */}
         <button

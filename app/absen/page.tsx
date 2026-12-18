@@ -850,7 +850,7 @@ function AbsenContent() {
                     required
                     value={bioPhone}
                     onChange={(e) => setBioPhone(e.target.value)}
-                    placeholder="Contoh: 081234567890"
+                    placeholder="Masukkan nomor WhatsApp"
                     className="h-11.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                   />
                   <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">

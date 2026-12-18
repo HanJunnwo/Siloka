@@ -9,7 +9,6 @@ import {
   CalendarDays,
   ClipboardList,
   Clock,
-  Compass,
   FolderKanban,
   Home,
   LogOut,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { useFeedback } from "./FeedbackProvider";
+import { SilokaLogo } from "./SilokaLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface NavItem {
@@ -117,9 +117,7 @@ export function AppShell({
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[var(--background)] p-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-500">
-            <Compass className="h-6 w-6 animate-spin" />
-          </div>
+          <SilokaLogo className="h-10 w-10 animate-pulse" />
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
             {requireAdmin && !loading && profile?.role !== "admin"
               ? "Halaman khusus Admin. Mengalihkan ke Beranda..."
@@ -170,9 +168,7 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="hidden w-68 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 md:flex dark:border-slate-800/90 dark:bg-[#0b121e] print:hidden">
         <Link href="/dashboard" className="mb-6 flex items-center gap-3 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-600 ring-1 ring-cyan-500/30 dark:text-cyan-400">
-            <Compass className="h-5 w-5" />
-          </div>
+          <SilokaLogo className="h-8 w-8" />
           <div>
             <p className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
               SILOKA
@@ -291,9 +287,7 @@ export function AppShell({
         ) : !hideMobileHeader ? (
           <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/90 bg-white/90 px-4 py-3 backdrop-blur-md md:hidden dark:border-slate-800/90 dark:bg-[#070c14]/90 print:hidden">
             <Link href="/dashboard" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
-                <Compass className="h-5 w-5" />
-              </div>
+              <SilokaLogo className="h-7 w-7" />
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">

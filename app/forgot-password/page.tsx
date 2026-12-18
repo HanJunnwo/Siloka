@@ -3,8 +3,9 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Compass, KeyRound, Loader2, Mail } from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound, Loader2, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { SilokaLogo } from "@/components/SilokaLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 function ForgotPasswordContent() {
@@ -110,7 +111,7 @@ function ForgotPasswordContent() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@gmail.com"
+                placeholder="Masukkan email"
                 className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pr-4 pl-10 text-sm text-slate-900 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-white"
               />
             </div>
@@ -151,9 +152,7 @@ export default function ForgotPasswordPage() {
     <div className="flex min-h-dvh flex-col bg-[var(--background)] px-4 py-6">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
-            <Compass className="h-5 w-5" />
-          </div>
+          <SilokaLogo className="h-7 w-7" />
           <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
             SILOKA
           </span>
