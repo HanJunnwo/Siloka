@@ -312,6 +312,7 @@ function AbsenContent() {
   }, [captured]);
 
   const openEnrollFlow = () => {
+    if (profile?.is_active === false) return;
     handleResetCapture();
     setEnrollSuccessMessage(null);
     setBioFullName(profile?.full_name ?? "");
@@ -320,6 +321,7 @@ function AbsenContent() {
   };
 
   const openVerifyFlow = () => {
+    if (profile?.is_active === false) return;
     handleResetCapture();
     setSubmitError(null);
     setBioFullName(profile?.full_name ?? "");
@@ -719,7 +721,12 @@ function AbsenContent() {
         )}
 
         {/* Primary Action Bar / Camera Flow inside Main Card */}
-        {todayActivities.length === 0 ? (
+        {profile?.is_active === false ? (
+          <div className="flex h-12.5 items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 text-xs font-bold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+            <Lock className="h-4 w-4 shrink-0" />
+            <span>Akun Dinonaktifkan — Tidak Dapat Melakukan Presensi</span>
+          </div>
+        ) : todayActivities.length === 0 ? (
           <div className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 text-xs font-bold text-slate-500 dark:border-slate-800 dark:bg-[#0b121e] dark:text-slate-400">
             <Lock className="h-4 w-4" />
             <span>Belum Ada Sesi Acara Aktif</span>
@@ -774,7 +781,7 @@ function AbsenContent() {
       </section>
 
       {/* FLOATING MODAL CARD FOR BIODATA CHECK + ABSEN & DAFTAR WAJAH */}
-      {cameraModal && (
+      {cameraModal && profile?.is_active !== false && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
           <div className="max-h-[92dvh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-800 dark:bg-[#0f1724]">
             <div className="flex items-start justify-between gap-2">
@@ -1011,8 +1018,9 @@ function AbsenContent() {
 
         <button
           type="button"
+          disabled={profile?.is_active === false}
           onClick={openEnrollFlow}
-          className="flex h-11 w-full items-center justify-center rounded-xl border border-amber-300 bg-amber-50/90 text-xs font-bold text-amber-800 transition hover:bg-amber-100 active:scale-[0.99] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
+          className="flex h-11 w-full items-center justify-center rounded-xl border border-amber-300 bg-amber-50/90 text-xs font-bold text-amber-800 transition hover:bg-amber-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
         >
           {hasFaceEnrolled ? "Perbarui Data Wajah" : "Daftar Wajah Sekarang"}
         </button>

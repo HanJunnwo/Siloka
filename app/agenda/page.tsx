@@ -8,9 +8,11 @@ import {
   ChevronLeft,
   Clock,
   Loader2,
+  Lock,
   MapPin,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { formatDateID, getJakartaDateString } from "@/lib/geo";
 import { createClient } from "@/lib/supabase/client";
 import type { Activity, GeofenceSettings } from "@/lib/types";
@@ -40,6 +42,7 @@ function getBadgeDateParts(ymd: string): { day: string; month: string } {
 }
 
 export default function AgendaPage() {
+  const { profile } = useAuth();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [defaultGeo, setDefaultGeo] = useState<GeofenceSettings | null>(null);
   const [todayStr, setTodayStr] = useState("");
@@ -183,12 +186,23 @@ export default function AgendaPage() {
                       </div>
                     </div>
 
-                    <Link
-                      href={`/absen?activity=${act.id}`}
-                      className="flex h-10.5 w-full items-center justify-center rounded-2xl bg-cyan-600 text-xs font-bold text-white transition hover:bg-cyan-500"
-                    >
-                      Buka Halaman Absen →
-                    </Link>
+                    {profile?.is_active === false ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="flex h-10.5 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-2xl bg-slate-200 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                      >
+                        <Lock className="h-3.5 w-3.5" />
+                        <span>Akun Dinonaktifkan</span>
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/absen?activity=${act.id}`}
+                        className="flex h-10.5 w-full items-center justify-center rounded-2xl bg-cyan-600 text-xs font-bold text-white transition hover:bg-cyan-500"
+                      >
+                        Buka Halaman Absen →
+                      </Link>
+                    )}
                   </div>
                 ))
               )}

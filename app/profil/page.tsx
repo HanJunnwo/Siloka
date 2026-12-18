@@ -538,12 +538,22 @@ export default function ProfilPage() {
                 </span>
               </p>
 
-              <Link
-                href="/absen?mode=daftar-wajah"
-                className="flex h-11 w-full items-center justify-center rounded-xl border border-amber-300 bg-amber-50/90 text-xs font-bold text-amber-800 transition hover:bg-amber-100 active:scale-[0.99] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
-              >
-                {hasFace ? "Perbarui Data Wajah" : "Daftar Wajah Sekarang"}
-              </Link>
+              {profile?.is_active === false ? (
+                <button
+                  type="button"
+                  disabled
+                  className="flex h-11 w-full cursor-not-allowed items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-xs font-bold text-slate-400 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-500"
+                >
+                  Akun Dinonaktifkan
+                </button>
+              ) : (
+                <Link
+                  href="/absen?mode=daftar-wajah"
+                  className="flex h-11 w-full items-center justify-center rounded-xl border border-amber-300 bg-amber-50/90 text-xs font-bold text-amber-800 transition hover:bg-amber-100 active:scale-[0.99] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
+                >
+                  {hasFace ? "Perbarui Data Wajah" : "Daftar Wajah Sekarang"}
+                </Link>
+              )}
             </div>
           </section>
         )}

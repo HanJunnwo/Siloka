@@ -474,19 +474,30 @@ export default function DashboardPage() {
               </div>
 
               <div>
-                <Link
-                  href={!hasFaceEnrolled ? "/absen?mode=daftar-wajah" : "/absen"}
-                  className="inline-flex h-11.5 items-center justify-center gap-2 rounded-2xl bg-cyan-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-cyan-500 active:scale-[0.98]"
-                >
-                  <ScanFace className="h-4.5 w-4.5" />
-                  <span>
-                    {!hasFaceEnrolled
-                      ? "Daftar Wajah Sekarang"
-                      : primaryToday
-                      ? "Lihat Status Absen"
-                      : "Absen Sekarang"}
-                  </span>
-                </Link>
+                {profile?.is_active === false ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex h-11.5 cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-slate-200 px-5 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                  >
+                    <ScanFace className="h-4.5 w-4.5" />
+                    <span>Akun Dinonaktifkan</span>
+                  </button>
+                ) : (
+                  <Link
+                    href={!hasFaceEnrolled ? "/absen?mode=daftar-wajah" : "/absen"}
+                    className="inline-flex h-11.5 items-center justify-center gap-2 rounded-2xl bg-cyan-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-cyan-500 active:scale-[0.98]"
+                  >
+                    <ScanFace className="h-4.5 w-4.5" />
+                    <span>
+                      {!hasFaceEnrolled
+                        ? "Daftar Wajah Sekarang"
+                        : primaryToday
+                        ? "Lihat Status Absen"
+                        : "Absen Sekarang"}
+                    </span>
+                  </Link>
+                )}
               </div>
 
               <div className="h-px bg-slate-100 dark:bg-slate-800" />

@@ -11,6 +11,7 @@ import {
   Clock,
   FolderKanban,
   Home,
+  Lock,
   LogOut,
   MapPinOff,
   ScanFace,
@@ -131,6 +132,7 @@ export function AppShell({
   }
 
   const isAdmin = profile?.role === "admin";
+  const isAccountInactive = !isAdmin && profile?.is_active === false;
   const todayFormatted = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
     day: "2-digit",
@@ -211,6 +213,23 @@ export function AppShell({
               {sidebarPrimaryItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActivePath(item.href);
+                if (isAccountInactive && item.href === "/absen") {
+                  return (
+                    <button
+                      key={item.href}
+                      type="button"
+                      disabled
+                      title="Akun dinonaktifkan oleh Admin"
+                      className="flex w-full cursor-not-allowed items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 opacity-60 dark:text-slate-500"
+                    >
+                      <span className="flex items-center gap-3">
+                        <Icon className="h-4.5 w-4.5 shrink-0" />
+                        <span>{item.label}</span>
+                      </span>
+                      <Lock className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                  );
+                }
                 return (
                   <Link
                     key={item.href}
@@ -349,6 +368,24 @@ export function AppShell({
             const isFloatingAbsen = !isAdmin && item.href === "/absen";
 
             if (isFloatingAbsen) {
+              if (isAccountInactive) {
+                return (
+                  <button
+                    key={item.href}
+                    type="button"
+                    disabled
+                    aria-label="Absen dinonaktifkan"
+                    className="flex cursor-not-allowed flex-col items-center justify-center gap-1 opacity-75"
+                  >
+                    <span className="-mt-6 flex h-13 w-13 items-center justify-center rounded-full border-4 border-[var(--background)] bg-slate-300 text-slate-500 shadow-sm dark:bg-slate-800 dark:text-slate-400">
+                      <Lock className="h-5 w-5" />
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                      {item.shortLabel}
+                    </span>
+                  </button>
+                );
+              }
               const showOutsideStyle = pathname === "/absen" && fabOutside;
               return (
                 <Link
