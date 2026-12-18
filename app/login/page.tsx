@@ -37,9 +37,12 @@ function LoginFormContent() {
       });
 
       if (authError) {
+        const msg = authError.message.toLowerCase();
         setError(
-          authError.message === "Invalid login credentials"
+          msg === "invalid login credentials"
             ? "Email atau kata sandi salah."
+            : msg.includes("email not confirmed")
+            ? "Akun belum aktif karena konfirmasi email di Supabase masih menyala. Matikan 'Confirm email' di Supabase Dashboard → Authentication → Providers → Email."
             : authError.message
         );
         return;
