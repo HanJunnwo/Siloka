@@ -235,8 +235,9 @@ export default function AdminRekapPage() {
   const openPhotoModal = async (att: Attendance) => {
     setPhotoModal({
       title: att.profiles?.full_name || "Anggota",
-      subtitle: `${formatDateID(att.attendance_date)} · ${att.activities?.title || "Presensi Acara"
-        }`,
+      subtitle: `${formatDateID(att.attendance_date)} · ${
+        att.activities?.title || "Presensi Acara"
+      }`,
       inUrl: null,
       outUrl: null,
       loading: true,
@@ -246,24 +247,24 @@ export default function AdminRekapPage() {
     const [inRes, outRes] = await Promise.all([
       att.check_in_photo_path
         ? supabase.storage
-          .from("attendance-photos")
-          .createSignedUrl(att.check_in_photo_path, 300)
+            .from("attendance-photos")
+            .createSignedUrl(att.check_in_photo_path, 300)
         : Promise.resolve({ data: null }),
       att.check_out_photo_path
         ? supabase.storage
-          .from("attendance-photos")
-          .createSignedUrl(att.check_out_photo_path, 300)
+            .from("attendance-photos")
+            .createSignedUrl(att.check_out_photo_path, 300)
         : Promise.resolve({ data: null }),
     ]);
 
     setPhotoModal((prev) =>
       prev
         ? {
-          ...prev,
-          inUrl: inRes.data?.signedUrl ?? null,
-          outUrl: outRes.data?.signedUrl ?? null,
-          loading: false,
-        }
+            ...prev,
+            inUrl: inRes.data?.signedUrl ?? null,
+            outUrl: outRes.data?.signedUrl ?? null,
+            loading: false,
+          }
         : null
     );
   };
@@ -271,8 +272,9 @@ export default function AdminRekapPage() {
   const handleDelete = async (att: Attendance) => {
     const ok = await confirmAction({
       title: "Hapus Catatan Presensi?",
-      message: `Catatan hadir ${att.profiles?.full_name || "anggota"
-        } pada ${formatDateID(att.attendance_date)} akan dihapus permanen.`,
+      message: `Catatan hadir ${
+        att.profiles?.full_name || "anggota"
+      } pada ${formatDateID(att.attendance_date)} akan dihapus permanen.`,
       confirmLabel: "Ya, Hapus",
       tone: "danger",
     });
@@ -438,10 +440,11 @@ export default function AdminRekapPage() {
                         </div>
 
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${present
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                            present
                               ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                               : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                            }`}
+                          }`}
                         >
                           {present ? (
                             <CheckCircle2 className="h-3.5 w-3.5" />
