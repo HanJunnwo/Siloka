@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Siloka — Presensi Tour Guide Dharma Wanita",
+  title: "Siloka",
   description:
     "Aplikasi presensi digital berbasis face recognition dan geofence GPS untuk kelompok pemandu wisata Dharma Wanita.",
 };
