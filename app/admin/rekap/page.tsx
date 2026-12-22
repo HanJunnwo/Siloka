@@ -35,6 +35,7 @@ export default function AdminRekapPage() {
   const [photoMap, setPhotoMap] = useState<Record<string, string>>({});
   const [records, setRecords] = useState<Attendance[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [chairpersonName, setChairpersonName] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [photoModal, setPhotoModal] = useState<{
@@ -80,18 +81,34 @@ export default function AdminRekapPage() {
     return map;
   }, []);
 
+  const fetchAllAttendances = useCallback(
+    async (supabase: ReturnType<typeof createClient>) => {
+      const pageSize = 1000;
+      const all: Attendance[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("attendances")
+          .select(
+            "*, profiles(id, full_name, guide_code, email, phone, specialization), activities(id, title, category, activity_date, start_time, end_time)"
+          )
+          .order("attendance_date", { ascending: false })
+          .order("check_in_at", { ascending: false })
+          .range(from, from + pageSize - 1);
+        if (error || !data || data.length === 0) break;
+        all.push(...(data as Attendance[]));
+        if (data.length < pageSize) break;
+      }
+      return all;
+    },
+    []
+  );
+
   const loadData = useCallback(async () => {
     const supabase = createClient();
     const today = getJakartaDateString();
 
-    const [recRes, memRes, actRes] = await Promise.all([
-      supabase
-        .from("attendances")
-        .select(
-          "*, profiles(id, full_name, guide_code, email, phone, specialization), activities(id, title, category, activity_date, start_time, end_time)"
-        )
-        .order("attendance_date", { ascending: false })
-        .order("check_in_at", { ascending: false }),
+    const [allRecords, memRes, actRes, setRes] = await Promise.all([
+      fetchAllAttendances(supabase),
       supabase
         .from("profiles")
         .select("*")
@@ -103,17 +120,26 @@ export default function AdminRekapPage() {
         .neq("status", "cancelled")
         .order("activity_date", { ascending: false })
         .order("start_time", { ascending: false }),
+      supabase
+        .from("geofence_settings")
+        .select("chairperson_name")
+        .eq("id", 1)
+        .maybeSingle(),
     ]);
 
     const memberList = (memRes.data as Profile[]) ?? [];
     setTodayLabel(today.split("-").reverse().join("/"));
-    setRecords((recRes.data as Attendance[]) ?? []);
+    setRecords(allRecords);
     setMembers(memberList);
     setActivities((actRes.data as Activity[]) ?? []);
+    setChairpersonName(
+      (setRes.data as { chairperson_name?: string | null } | null)
+        ?.chairperson_name?.trim() || ""
+    );
     const photos = await resolveMemberPhotos(memberList);
     setPhotoMap(photos);
     setLoading(false);
-  }, [resolveMemberPhotos]);
+  }, [fetchAllAttendances, resolveMemberPhotos]);
 
   useEffect(() => {
     let active = true;
@@ -121,14 +147,8 @@ export default function AdminRekapPage() {
       const supabase = createClient();
       const today = getJakartaDateString();
 
-      const [recRes, memRes, actRes] = await Promise.all([
-        supabase
-          .from("attendances")
-          .select(
-            "*, profiles(id, full_name, guide_code, email, phone, specialization), activities(id, title, category, activity_date, start_time, end_time)"
-          )
-          .order("attendance_date", { ascending: false })
-          .order("check_in_at", { ascending: false }),
+      const [allRecords, memRes, actRes, setRes] = await Promise.all([
+        fetchAllAttendances(supabase),
         supabase
           .from("profiles")
           .select("*")
@@ -140,14 +160,23 @@ export default function AdminRekapPage() {
           .neq("status", "cancelled")
           .order("activity_date", { ascending: false })
           .order("start_time", { ascending: false }),
+        supabase
+          .from("geofence_settings")
+          .select("chairperson_name")
+          .eq("id", 1)
+          .maybeSingle(),
       ]);
 
       if (!active) return;
       const memberList = (memRes.data as Profile[]) ?? [];
       setTodayLabel(today.split("-").reverse().join("/"));
-      setRecords((recRes.data as Attendance[]) ?? []);
+      setRecords(allRecords);
       setMembers(memberList);
       setActivities((actRes.data as Activity[]) ?? []);
+      setChairpersonName(
+        (setRes.data as { chairperson_name?: string | null } | null)
+          ?.chairperson_name?.trim() || ""
+      );
       const photos = await resolveMemberPhotos(memberList);
       if (!active) return;
       setPhotoMap(photos);
@@ -158,7 +187,7 @@ export default function AdminRekapPage() {
     return () => {
       active = false;
     };
-  }, [resolveMemberPhotos]);
+  }, [fetchAllAttendances, resolveMemberPhotos]);
 
   const anggotaMembers = useMemo(
     () => members.filter((m) => m.role === "anggota"),
@@ -814,13 +843,16 @@ export default function AdminRekapPage() {
           </table>
 
           <div className="mt-8 flex justify-end">
-            <div className="w-52 text-center text-xs text-slate-700">
+            <div className="w-56 text-center text-xs text-slate-700">
               <p>Mengetahui,</p>
               <p className="font-semibold text-slate-900">
-                Admin / Ketua Dharma Wanita
+                Ketua Dharma Wanita
               </p>
               <div className="h-14" />
-              <p className="border-t border-slate-400 pt-1 text-[11px] text-slate-500">
+              {chairpersonName && (
+                <p className="font-bold text-slate-900">{chairpersonName}</p>
+              )}
+              <p className="mt-1 border-t border-slate-400 pt-1 text-[11px] text-slate-500">
                 SILOKA · Sistem Presensi Digital
               </p>
             </div>

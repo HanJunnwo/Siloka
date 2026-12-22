@@ -42,6 +42,7 @@ function getClockPartsWIB(): { hm: string; sec: string } {
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
+    hourCycle: "h23",
   }).format(new Date());
   const parts = formatted.split(/[.:]/);
   return {
@@ -73,6 +74,7 @@ function AbsenContent() {
 
   const [captured, setCaptured] = useState<CapturedFacePayload | null>(null);
   const [enrolledPhotoUrl, setEnrolledPhotoUrl] = useState<string | null>(null);
+  const [photoRefreshNonce, setPhotoRefreshNonce] = useState(0);
   const [clockParts, setClockParts] = useState<{ hm: string; sec: string }>({
     hm: "--.--",
     sec: "--",
@@ -82,8 +84,8 @@ function AbsenContent() {
   const [submitting, setSubmitting] = useState(false);
   const [savingFace, setSavingFace] = useState(false);
   const [savingBiodata, setSavingBiodata] = useState(false);
-  const [bioFullName, setBioFullName] = useState("");
-  const [bioPhone, setBioPhone] = useState("");
+  const [bioFullName, setBioFullName] = useState<string | null>(null);
+  const [bioPhone, setBioPhone] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [enrollSuccessMessage, setEnrollSuccessMessage] = useState<string | null>(
     null
@@ -128,7 +130,7 @@ function AbsenContent() {
     return () => {
       active = false;
     };
-  }, [profile?.face_photo_url]);
+  }, [profile?.face_photo_url, photoRefreshNonce]);
 
   const selectedActivity = useMemo(
     () => todayActivities.find((a) => a.id === selectedActivityId) ?? null,
@@ -337,8 +339,8 @@ function AbsenContent() {
   const handleSaveBiodata = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    const cleanName = bioFullName.trim();
-    const cleanPhone = bioPhone.trim();
+    const cleanName = (bioFullName ?? profile?.full_name ?? "").trim();
+    const cleanPhone = (bioPhone ?? profile?.phone ?? "").trim();
     if (!cleanName || cleanPhone.length < 9) {
       setSubmitError("Mohon isi Nama Lengkap dan Nomor WhatsApp aktif (minimal 9 digit).");
       return;
@@ -413,6 +415,7 @@ function AbsenContent() {
       }
 
       await refreshProfile();
+      setPhotoRefreshNonce((n) => n + 1);
       handleResetCapture();
       setCameraModal(null);
       notifySuccess("Wajah biometrik berhasil didaftarkan.");
@@ -829,7 +832,7 @@ function AbsenContent() {
                   <input
                     type="text"
                     required
-                    value={bioFullName}
+                    value={bioFullName ?? profile?.full_name ?? ""}
                     onChange={(e) => setBioFullName(e.target.value)}
                     placeholder="Masukkan nama lengkap Anda"
                     className="h-11.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
@@ -855,7 +858,7 @@ function AbsenContent() {
                   <input
                     type="tel"
                     required
-                    value={bioPhone}
+                    value={bioPhone ?? profile?.phone ?? ""}
                     onChange={(e) => setBioPhone(e.target.value)}
                     placeholder="Masukkan nomor WhatsApp"
                     className="h-11.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"

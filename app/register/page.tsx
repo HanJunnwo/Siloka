@@ -83,13 +83,16 @@ export default function RegisterPage() {
         return;
       }
 
-      if (data.user?.id && phone.trim()) {
-        void supabase.functions.invoke("send-agenda-reminders", {
-          body: { targetUserId: data.user.id },
-        });
-      }
-
       if (data.session) {
+        if (data.user?.id && phone.trim()) {
+          try {
+            await supabase.functions.invoke("send-agenda-reminders", {
+              body: { targetUserId: data.user.id },
+            });
+          } catch {
+            // Non-blocking catch-up reminder
+          }
+        }
         await supabase.auth.signOut();
       }
 

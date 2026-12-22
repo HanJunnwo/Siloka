@@ -74,17 +74,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange(
       async (_event: AuthChangeEvent, session: Session | null) => {
         const nextUser = session?.user ?? null;
-        setUser(nextUser);
         if (nextUser) {
+          setLoading(true);
           const { data } = await supabase
             .from("profiles")
             .select("*")
             .eq("id", nextUser.id)
             .maybeSingle();
           if (!active) return;
+          setUser(nextUser);
           setProfile((data as Profile | null) ?? null);
           setLoading(false);
         } else {
+          setUser(null);
           setProfile(null);
           setLoading(false);
         }

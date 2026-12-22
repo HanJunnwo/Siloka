@@ -21,6 +21,7 @@ function formatLiveClockWIB(): string {
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
+    hourCycle: "h23",
   }).format(new Date());
 }
 
@@ -29,6 +30,7 @@ function getGreetingWIB(): string {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
     hour12: false,
+    hourCycle: "h23",
   }).format(new Date());
   const hour = Number(hourStr);
   if (hour < 11) return "Selamat Pagi";
@@ -135,7 +137,7 @@ export default function DashboardPage() {
         const [
           { count: totalMembers },
           { count: enrolledFaces },
-          { count: todayPresent },
+          todayAttUsersRes,
           { count: todayActivitiesCount },
           { count: totalActivities },
           recentRes,
@@ -152,8 +154,9 @@ export default function DashboardPage() {
             .not("face_enrolled_at", "is", null),
           supabase
             .from("attendances")
-            .select("*", { count: "exact", head: true })
-            .eq("attendance_date", today),
+            .select("user_id, profiles!inner(role)")
+            .eq("attendance_date", today)
+            .eq("profiles.role", "anggota"),
           supabase
             .from("activities")
             .select("*", { count: "exact", head: true })
@@ -171,11 +174,17 @@ export default function DashboardPage() {
             .limit(10),
         ]);
 
+        const uniqueTodayPresent = new Set(
+          ((todayAttUsersRes.data as { user_id: string }[]) ?? []).map(
+            (row) => row.user_id
+          )
+        ).size;
+
         if (active) {
           setAdminStats({
             totalMembers: totalMembers ?? 0,
             enrolledFaces: enrolledFaces ?? 0,
-            todayPresent: todayPresent ?? 0,
+            todayPresent: uniqueTodayPresent,
             todayActivitiesCount: todayActivitiesCount ?? 0,
             totalActivities: totalActivities ?? 0,
           });

@@ -129,7 +129,7 @@ export default function AdminAgendaPage() {
       category: act.category,
       activity_date: act.activity_date,
       start_time: act.start_time.slice(0, 5),
-      end_time: act.end_time.slice(0, 5),
+      end_time: act.end_time ? act.end_time.slice(0, 5) : "",
       location_name:
         act.location_name || "Diskominfo Sumut",
       latitude: act.latitude ?? defaultGeo?.latitude ?? -6.175392,

@@ -49,6 +49,8 @@ export default function RiwayatPage() {
       const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
       const lastDay = new Date(year, month, 0).getDate();
       const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+      const effectiveActStart = startDate > joinedDate ? startDate : joinedDate;
+      const effectiveActEnd = endDate < today ? endDate : today;
 
       const [monthlyRes, pastActRes, userAllAttRes] = await Promise.all([
         supabase
@@ -59,15 +61,16 @@ export default function RiwayatPage() {
           .lte("attendance_date", endDate)
           .order("attendance_date", { ascending: false })
           .order("created_at", { ascending: false }),
-        supabase
-          .from("activities")
-          .select("*")
-          .gte("activity_date", joinedDate)
-          .lte("activity_date", today)
-          .neq("status", "cancelled")
-          .order("activity_date", { ascending: false })
-          .order("start_time", { ascending: false })
-          .limit(50),
+        effectiveActStart <= effectiveActEnd
+          ? supabase
+              .from("activities")
+              .select("*")
+              .gte("activity_date", effectiveActStart)
+              .lte("activity_date", effectiveActEnd)
+              .neq("status", "cancelled")
+              .order("activity_date", { ascending: false })
+              .order("start_time", { ascending: false })
+          : Promise.resolve({ data: [] as Activity[] }),
         supabase
           .from("attendances")
           .select(

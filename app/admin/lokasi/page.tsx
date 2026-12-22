@@ -36,15 +36,16 @@ export default function AdminLokasiPage() {
   const [form, setForm] = useState({
     location_name: "",
     address: "",
-    latitude: -6.175392,
-    longitude: 106.827153,
-    radius_meters: 100,
+    latitude: "-6.175392",
+    longitude: "106.827153",
+    radius_meters: "100",
     face_match_threshold: 0.52,
     work_start_time: "08:00",
     work_end_time: "16:00",
     late_tolerance_minutes: 15,
     require_geofence: true,
     require_face_match: true,
+    chairperson_name: "",
   });
 
   useEffect(() => {
@@ -60,17 +61,18 @@ export default function AdminLokasiPage() {
       if (active && data) {
         const s = data as GeofenceSettings;
         setForm({
-          location_name: s.location_name,
-          address: s.address,
-          latitude: s.latitude,
-          longitude: s.longitude,
-          radius_meters: s.radius_meters,
+          location_name: s.location_name ?? "",
+          address: s.address ?? "",
+          latitude: String(s.latitude),
+          longitude: String(s.longitude),
+          radius_meters: String(s.radius_meters),
           face_match_threshold: s.face_match_threshold,
-          work_start_time: s.work_start_time.slice(0, 5),
-          work_end_time: s.work_end_time.slice(0, 5),
+          work_start_time: s.work_start_time ? s.work_start_time.slice(0, 5) : "08:00",
+          work_end_time: s.work_end_time ? s.work_end_time.slice(0, 5) : "16:00",
           late_tolerance_minutes: s.late_tolerance_minutes,
           require_geofence: s.require_geofence,
           require_face_match: s.require_face_match,
+          chairperson_name: s.chairperson_name ?? "",
         });
       }
       if (active) setLoading(false);
@@ -92,8 +94,8 @@ export default function AdminLokasiPage() {
       (pos) => {
         setForm((f) => ({
           ...f,
-          latitude: Number(pos.coords.latitude.toFixed(6)),
-          longitude: Number(pos.coords.longitude.toFixed(6)),
+          latitude: String(Number(pos.coords.latitude.toFixed(6))),
+          longitude: String(Number(pos.coords.longitude.toFixed(6))),
         }));
         setLocating(false);
         notifySuccess(
@@ -110,6 +112,18 @@ export default function AdminLokasiPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    const latNum = Number(form.latitude);
+    const lngNum = Number(form.longitude);
+    const radiusNum = Number(form.radius_meters);
+    if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+      notifyError("Latitude dan Longitude harus berupa angka yang valid.");
+      return;
+    }
+    if (!Number.isFinite(radiusNum) || radiusNum < 10) {
+      notifyError("Batas radius presensi minimal 10 meter.");
+      return;
+    }
+
     const ok = await confirmAction({
       title: "Simpan Pengaturan Sistem?",
       message: "Perubahan lokasi, radius, dan aturan presensi akan langsung berlaku untuk seluruh anggota.",
@@ -126,17 +140,18 @@ export default function AdminLokasiPage() {
       const { error } = await supabase
         .from("geofence_settings")
         .update({
-          location_name: form.location_name.trim(),
-          address: form.address.trim(),
-          latitude: Number(form.latitude),
-          longitude: Number(form.longitude),
-          radius_meters: Number(form.radius_meters),
+          location_name: (form.location_name ?? "").trim(),
+          address: (form.address ?? "").trim(),
+          latitude: latNum,
+          longitude: lngNum,
+          radius_meters: Math.round(radiusNum),
           face_match_threshold: Number(form.face_match_threshold),
           work_start_time: `${form.work_start_time}:00`,
           work_end_time: `${form.work_end_time}:00`,
           late_tolerance_minutes: Number(form.late_tolerance_minutes),
           require_geofence: form.require_geofence,
           require_face_match: form.require_face_match,
+          chairperson_name: form.chairperson_name.trim(),
           updated_by: user?.id ?? null,
         })
         .eq("id", 1);
@@ -242,14 +257,18 @@ export default function AdminLokasiPage() {
               </div>
 
               <GeofenceMiniMap
-                targetLat={form.latitude}
-                targetLng={form.longitude}
-                radiusMeters={form.radius_meters}
+                targetLat={Number(form.latitude) || 0}
+                targetLng={Number(form.longitude) || 0}
+                radiusMeters={Number(form.radius_meters) || 50}
                 locationName={form.location_name || "Titik Lokasi"}
                 heightClass="h-60 sm:h-64"
                 interactivePick
                 onPickLocation={(lat, lng) =>
-                  setForm((f) => ({ ...f, latitude: lat, longitude: lng }))
+                  setForm((f) => ({
+                    ...f,
+                    latitude: String(lat),
+                    longitude: String(lng),
+                  }))
                 }
               />
             </div>
@@ -265,7 +284,7 @@ export default function AdminLokasiPage() {
                   required
                   value={form.latitude}
                   onChange={(e) =>
-                    setForm((f) => ({ ...f, latitude: parseFloat(e.target.value) || 0 }))
+                    setForm((f) => ({ ...f, latitude: e.target.value }))
                   }
                   className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                 />
@@ -281,7 +300,7 @@ export default function AdminLokasiPage() {
                   required
                   value={form.longitude}
                   onChange={(e) =>
-                    setForm((f) => ({ ...f, longitude: parseFloat(e.target.value) || 0 }))
+                    setForm((f) => ({ ...f, longitude: e.target.value }))
                   }
                   className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
                 />
@@ -296,9 +315,10 @@ export default function AdminLokasiPage() {
                     type="number"
                     min={10}
                     max={10000}
+                    required
                     value={form.radius_meters}
                     onChange={(e) =>
-                      setForm((f) => ({ ...f, radius_meters: Number(e.target.value) || 50 }))
+                      setForm((f) => ({ ...f, radius_meters: e.target.value }))
                     }
                     className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none dark:text-white"
                   />
@@ -310,6 +330,32 @@ export default function AdminLokasiPage() {
                   Presensi di luar radius ini otomatis ditolak oleh validasi sistem.
                 </p>
               </div>
+            </div>
+          </section>
+
+          {/* Chairperson Name Card for PDF Export */}
+          <section className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-[#0f1724]">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Penandatangan Laporan PDF
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Nama Ketua Dharma Wanita akan ditampilkan pada bagian tanda tangan saat ekspor laporan PDF.
+              </p>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                Nama Ketua Dharma Wanita
+              </label>
+              <input
+                type="text"
+                value={form.chairperson_name}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, chairperson_name: e.target.value }))
+                }
+                placeholder="Masukkan nama Ketua Dharma Wanita"
+                className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-cyan-500 dark:border-slate-700 dark:bg-[#0b121e] dark:text-white"
+              />
             </div>
           </section>
 
@@ -326,7 +372,7 @@ export default function AdminLokasiPage() {
             ) : (
               <>
                 <Save className="h-4 w-4" />
-                <span>Simpan Pengaturan Lokasi</span>
+                <span>Simpan Pengaturan Sistem</span>
               </>
             )}
           </button>

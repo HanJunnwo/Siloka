@@ -334,12 +334,14 @@ Deno.serve(async (req: Request) => {
 
     let totalEmailsSent = 0;
     let totalWaSent = 0;
+    let failedCount = 0;
     const processedActivityIds: number[] = [];
     const newLogRows: { activity_id: number; user_id: string }[] = [];
 
     for (const act of targetActivities) {
       const formattedDate = formatDateIndonesian(act.activity_date);
       const subject = `Pengingat Acara Besok: ${act.title} (${formattedDate})`;
+      let actHadFailure = false;
 
       for (const member of activeMembers) {
         if (sentPairSet.has(`${act.id}:${member.id}`)) {
@@ -349,33 +351,48 @@ Deno.serve(async (req: Request) => {
         let deliveredToMember = false;
 
         if (transporter && member.email && member.email.includes("@")) {
-          await transporter.sendMail({
-            from: `"${smtpFromName}" <${smtpUser}>`,
-            to: member.email,
-            subject,
-            html: buildReminderHtml(act, member.full_name),
-          });
-          totalEmailsSent += 1;
-          deliveredToMember = true;
+          try {
+            await transporter.sendMail({
+              from: `"${smtpFromName}" <${smtpUser}>`,
+              to: member.email,
+              subject,
+              html: buildReminderHtml(act, member.full_name),
+            });
+            totalEmailsSent += 1;
+            deliveredToMember = true;
+          } catch (mailErr) {
+            actHadFailure = true;
+            failedCount += 1;
+            console.error(`Email gagal ke ${member.email}:`, mailErr);
+          }
         }
 
         if (hasWhatsApp) {
           const targetWa = normalizePhoneWA(member.phone);
           if (targetWa) {
-            const waRes = await fetch("https://api.fonnte.com/send", {
-              method: "POST",
-              headers: {
-                Authorization: fonnteToken,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                target: targetWa,
-                message: buildWhatsAppMessage(act, member.full_name),
-              }),
-            });
-            if (waRes.ok) {
-              totalWaSent += 1;
-              deliveredToMember = true;
+            try {
+              const waRes = await fetch("https://api.fonnte.com/send", {
+                method: "POST",
+                headers: {
+                  Authorization: fonnteToken,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  target: targetWa,
+                  message: buildWhatsAppMessage(act, member.full_name),
+                }),
+              });
+              if (waRes.ok) {
+                totalWaSent += 1;
+                deliveredToMember = true;
+              } else {
+                actHadFailure = true;
+                failedCount += 1;
+              }
+            } catch (waErr) {
+              actHadFailure = true;
+              failedCount += 1;
+              console.error(`WA gagal ke ${targetWa}:`, waErr);
             }
           }
         }
@@ -385,7 +402,9 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      processedActivityIds.push(act.id);
+      if (!actHadFailure) {
+        processedActivityIds.push(act.id);
+      }
     }
 
     if (newLogRows.length > 0) {
@@ -407,6 +426,7 @@ Deno.serve(async (req: Request) => {
         sentEvents: processedActivityIds.length,
         sentEmails: totalEmailsSent,
         sentWhatsApp: totalWaSent,
+        failedCount,
         message: `Berhasil mengirim pengingat (${totalEmailsSent} Email, ${totalWaSent} WhatsApp) untuk ${processedActivityIds.length} acara.`,
       }),
       {

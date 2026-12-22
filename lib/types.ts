@@ -41,6 +41,7 @@ export interface GeofenceSettings {
   late_tolerance_minutes: number;
   require_face_match: boolean;
   require_geofence: boolean;
+  chairperson_name?: string | null;
   updated_by: string | null;
   updated_at: string;
 }

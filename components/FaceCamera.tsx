@@ -124,6 +124,10 @@ export function FaceCamera({
       };
     }
 
+    Promise.resolve().then(() => {
+      if (active) setCameraReady(false);
+    });
+
     navigator.mediaDevices
       .getUserMedia({
         video: {
@@ -225,6 +229,7 @@ export function FaceCamera({
 
       if (mode === "verify" && requireFaceMatch) {
         if (!enrolledDescriptor || enrolledDescriptor.length === 0) {
+          stableFramesRef.current = 0;
           setCameraError(
             "Anda belum mendaftarkan wajah. Silakan daftar wajah terlebih dahulu di halaman ini."
           );
